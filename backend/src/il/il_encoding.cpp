@@ -183,6 +183,13 @@ namespace HXSL
 				auto func = callInstr->GetFunction();
 				EncodeOperand(func);
 				EncodeVarId(callInstr->GetResult());
+				stream->WriteLEB128(callInstr->GetArgumentCount());
+				for (size_t i = 0; i < callInstr->GetArgumentCount(); ++i)
+				{
+					auto* argument = callInstr->GetArgument(i);
+					Write(GetOperandKind(argument));
+					EncodeOperand(argument);
+				}
 			}
 			break;
 			case Value::JumpInstrVal:
@@ -261,19 +268,6 @@ namespace HXSL
 				Write(GetOperandKind(src));
 				EncodeOperand(src);
 				EncodeVarId(loadParamInstr->GetResult());
-			}
-			break;
-			case Value::StoreParamInstrVal:
-			{
-				auto storeParamInstr = cast<StoreParamInstr>(&instr);
-				auto src = storeParamInstr->GetSource();
-				auto dst = storeParamInstr->GetDestination();
-				auto srcKind = GetOperandKind(src);
-				auto dstKind = GetOperandKind(dst);
-				uint8_t combinedKind = static_cast<uint8_t>(static_cast<uint8_t>(srcKind) | (static_cast<uint8_t>(dstKind) << OpKindBits));
-				Write(combinedKind);
-				EncodeOperand(src);
-				EncodeOperand(dst);
 			}
 			break;
 			case Value::MoveInstrVal:
@@ -411,7 +405,14 @@ namespace HXSL
 			{
 				auto func = DecodeOperand(OpKind::Function);
 				auto dst = DecodeVarId();
-				return alloc.Alloc<CallInstr>(alloc, dst, func);
+				auto count = stream->ReadLEB128<size_t>();
+				auto* call = alloc.Alloc<CallInstr>(alloc, dst, func, count);
+				for (size_t i = 0; i < count; ++i)
+				{
+					auto kind = static_cast<OpKind>(ReadByte());
+					call->GetArgument(i) = DecodeOperand(kind);
+				}
+				return call;
 			}
 			else if (IsJump(opcode))
 			{
@@ -467,15 +468,6 @@ namespace HXSL
 				auto src = DecodeOperand(srcKind);
 				auto dst = DecodeVarId();
 				return alloc.Alloc<LoadParamInstr>(alloc, dst, src);
-			}
-			else if (opcode == OpCode_StoreParam)
-			{
-				uint8_t combinedKind = ReadByte();
-				auto srcKind = static_cast<OpKind>(combinedKind & OpKindMask);
-				auto dstKind = static_cast<OpKind>((combinedKind >> OpKindBits) & OpKindMask);
-				auto src = DecodeOperand(srcKind);
-				auto dst = DecodeOperand(dstKind);
-				return alloc.Alloc<StoreParamInstr>(alloc, dst, src);
 			}
 			else if (opcode == OpCode_Move)
 			{

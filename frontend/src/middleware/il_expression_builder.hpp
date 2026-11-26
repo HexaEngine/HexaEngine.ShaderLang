@@ -17,6 +17,7 @@ namespace HXSL
 		Variable* rightRegister = nullptr;
 		Variable* leftRegister = nullptr;
 		uint64_t state = 0;
+		std::vector<Operand*> callArguments;
 		ILLabel label = INVALID_JUMP_LOCATION;
 
 		ILExpressionFrame(Expression* expression, ILVarId reg, Variable* rightRegister = nullptr, Variable* leftRegister = nullptr)
@@ -54,7 +55,7 @@ namespace HXSL
 
 		void PopFrame()
 		{
-			currentFrame = stack.top();
+			currentFrame = std::move(stack.top());
 			stack.pop();
 		}
 

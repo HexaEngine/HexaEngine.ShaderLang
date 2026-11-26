@@ -306,83 +306,50 @@ namespace HXSL
 				auto overload = cast<FunctionOverload>(funcCall->GetSymbolRef()->GetDeclaration());
 				auto returnType = overload->GetReturnType();
 				auto parameters = funcCall->GetParameters();
-				bool isConstructor = funcCall->IsConstructorCall();
-				size_t paramOffset = 0;
-				if (isConstructor)
+				auto& arguments = currentFrame.callArguments;
+				if (currentFrame.state == 0 && funcCall->IsConstructorCall() && !container.empty())
 				{
-					if (currentFrame.state == 0)
+					if (auto* alloc = dyn_cast<StackAllocInstr>(&container.back()))
 					{
-						if (!container.empty())
-						{
-							auto last = &container.back();
-							if (auto alloc = dyn_cast<StackAllocInstr>(last))
-							{
-								AddInstrONO<StoreParamInstr>(alloc->GetResult(), Number(0));
-							}
-						}
+						arguments.push_back(context->MakeVariable(alloc->GetResult()));
 					}
-					paramOffset = 1;
 				}
 
-				bool looped = false;
-				while (true)
+				bool deferred = false;
+				while (currentFrame.state < parameters.size())
 				{
-					if (currentFrame.state < parameters.size())
+					auto* operand = parameters[currentFrame.state++]->GetExpression();
+					Number imm;
+					if (IsImmediate(operand, imm))
 					{
-						if (currentFrame.state != 0 && !looped)
-						{
-							AddInstrONO<StoreParamInstr>(currentFrame.rightRegister, Number(paramOffset + currentFrame.state - 1));
-						}
-
-						auto param = parameters[currentFrame.state];
-						auto operand = param->GetExpression();
-						currentFrame.state++;
-						Number imm;
-						bool isImm = IsImmediate(operand, imm);
-						if (isImm)
-						{
-							looped = true;
-							AddInstrONO<StoreParamInstr>(imm, Number(paramOffset + currentFrame.state - 1));
-						}
-						else
-						{
-							if (operand->GetType() == NodeType_MemberReferenceExpression)
-							{
-								looped = true;
-								auto member = static_cast<MemberReferenceExpression*>(operand);
-								auto& var = FindVar(member);
-								AddInstrONO<StoreParamInstr>(var, Number(paramOffset + currentFrame.state - 1));
-							}
-							else
-							{
-								currentFrame.rightRegister = context->MakeVariable(MakeTemp(operand->GetInferredType()));
-								PushFrame(currentFrame);
-								PushFrame({ operand, currentFrame.rightRegister->varId });
-								break;
-							}
-						}
+						arguments.push_back(context->MakeConstant(imm));
+						continue;
 					}
-					else
+
+					auto temp = MakeTemp(operand->GetInferredType()).id;
+					arguments.push_back(context->MakeVariable(temp));
+					if (auto* member = dyn_cast<MemberReferenceExpression>(operand))
 					{
-						if (currentFrame.state != 0 && !looped)
-						{
-							AddInstrONO<StoreParamInstr>(currentFrame.rightRegister, Number(paramOffset + currentFrame.state - 1));
-						}
-
-						auto* callMetadata = RegFunc(overload);
-						CallInstr* callInstr;
-						if (returnType != nullptr && !expression->IsVoidType())
-						{
-							callInstr = AddInstrO<CallInstr>(currentFrame.outRegister, callMetadata);
-						}
-						else
-						{
-							callInstr = AddInstrONO<CallInstr>(callMetadata);
-						}
-						callMetadata->callSites.push_back(callInstr);
-						break;
+						// Capture the argument before a later expression can change it.
+						AddInstrO<MoveInstr>(temp, FindVar(member));
+						continue;
 					}
+
+					stack.push(std::move(currentFrame));
+					PushFrame({ operand, temp });
+					deferred = true;
+					break;
 				}
+				if (deferred) break;
+
+				auto* callMetadata = RegFunc(overload);
+				auto dst = returnType != nullptr && !expr->IsVoidType() ? currentFrame.outRegister : INVALID_VARIABLE;
+				auto* call = AddInstrO<CallInstr>(dst, callMetadata, arguments.size());
+				for (size_t i = 0; i < arguments.size(); ++i)
+				{
+					call->GetArgument(i) = arguments[i];
+				}
+				callMetadata->callSites.push_back(call);
 			}
 			break;
 			case NodeType_MemberReferenceExpression:

@@ -82,21 +82,16 @@ namespace HXSL
 		{
 			if (auto loadParam = dyn_cast<LoadParamInstr>(&instr))
 			{
-				auto idx = loadParam->GetParamIdx();
-				auto& info = params[idx];
+				auto* argument = callSite->GetArgument(loadParam->GetParamIdx());
 				auto dst = loadParam->GetResult();
-				if (info.type == ParamInfoType::Imm)
+				if (auto* constant = dyn_cast<Constant>(argument))
 				{
 					auto newVarId = RemapVarId(dst);
-					block->InsertInstrO<MoveInstr>(insertTarget, newVarId, info.imm);
-				}
-				else if (info.type == ParamInfoType::VarId)
-				{
-					varIdMap[dst] = info.varId;
+					block->InsertInstrO<MoveInstr>(insertTarget, newVarId, constant->imm());
 				}
 				else
 				{
-					HXSL_ASSERT(false, "Unknown parameter info type in inliner.");
+					varIdMap[dst] = cast<Variable>(argument)->varId;
 				}
 
 				return;
@@ -178,55 +173,8 @@ namespace HXSL
 			auto& callerMetadata = caller->metadata;
 			auto& calleeMetadata = callee->metadata;
 
-			auto paramCount = calleeLayout->GetParameters().size();
-			ctx.params.resize(paramCount);
-
-			auto prev = site->GetPrev();
 			auto block = site->GetParent();
-			Instruction* lastArg = site;
-
 			auto insertTarget = BasicBlock::instr_iterator(site);
-
-			if (paramCount > 0)
-			{
-				size_t collectedParams = 0;
-				while (prev)
-				{
-					auto arg = dyn_cast<StoreParamInstr>(prev);
-					if (!arg)
-					{
-						prev = prev->GetPrev();
-						continue;
-					}
-
-					auto src = arg->GetSource();
-					auto idx = arg->GetParamIdx();
-					auto& info = ctx.params[idx];
-					if (auto constant = dyn_cast<Constant>(src))
-					{
-						auto imm = constant->imm();
-						info.type = ParamInfoType::Imm;
-						info.imm = imm;
-					}
-					else if (auto var = dyn_cast<Variable>(src))
-					{
-						info.type = ParamInfoType::VarId;
-						info.varId = var->varId;
-					}
-					else
-					{
-						HXSL_ASSERT(false, "Unhandled param type in function inliner.")
-					}
-
-					auto next = prev->GetPrev();
-					block->RemoveInstr(prev);
-					prev = next;
-					if (++collectedParams == paramCount)
-					{
-						break;
-					}
-				}
-			}
 
 			ctx.returnVarId = site->GetResult();
 			ctx.exitNode = block;

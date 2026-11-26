@@ -30,13 +30,12 @@ namespace HXSL
 
 			OpCode_Return,			// ret <src/imm/void>
 
-			OpCode_StoreParam,		// <param_id> starg <src/imm>
-			OpCode_LoadParam,		// <dst> ldarg <param_id>
+			OpCode_LoadParam = OpCode_Return + 2,		// <dst> ldarg <param_id>
 
 			OpCode_StoreRefParam,	// <param_id> strefarg <src>
 			OpCode_LoadRefParam,	// <dst> ldrefarg <param_id>
 
-			OpCode_Call,			// <dst> call <func_id>
+			OpCode_Call,			// <dst> call <func_id> <args...>
 
 			OpCode_Jump,			// jmp <label>
 			OpCode_JumpZero,		// jz <label>
@@ -163,7 +162,6 @@ namespace HXSL
 			case OpCode_Store:
 			case OpCode_Load:
 			case OpCode_LoadParam:
-			case OpCode_StoreParam:
 			case OpCode_StoreRefParam:
 			case OpCode_LoadRefParam:
 				return true;
@@ -335,17 +333,22 @@ namespace HXSL
 		{
 		public:
 			static constexpr Value_T ID = CallInstrVal;
-			CallInstr(BumpAllocator& alloc, const ILVarId& dst, Operand* function) : ResultInstr(alloc, ID, OpCode_Call, dst)
+			CallInstr(BumpAllocator& alloc, const ILVarId& dst, Operand* function, size_t argumentCount = 0)
+				: ResultInstr(alloc, ID, OpCode_Call, dst)
 			{
-				operands.assign(function);
+				operands.resize(1 + argumentCount);
+				operands[0] = function;
 			}
 
-			CallInstr(BumpAllocator& alloc, Operand* function) : ResultInstr(alloc, ID, OpCode_Call, INVALID_VARIABLE)
+			CallInstr(BumpAllocator& alloc, Operand* function, size_t argumentCount = 0)
+				: CallInstr(alloc, INVALID_VARIABLE, function, argumentCount)
 			{
-				operands.assign(function);
 			}
 
 			Function* GetFunction() const { return cast<Function>(operands[0]); }
+			size_t GetArgumentCount() const noexcept { return operands.size() - 1; }
+			Operand* GetArgument(size_t index) const { return operands[index + 1]; }
+			Operand*& GetArgument(size_t index) { return operands[index + 1]; }
 		};
 
 		class JumpInstr : public Instruction
@@ -416,20 +419,6 @@ namespace HXSL
 			{
 				operands.assign(src);
 			}
-		};
-
-		class StoreParamInstr : public Instruction
-		{
-		public:
-			static constexpr Value_T ID = StoreParamInstrVal;
-			StoreParamInstr(BumpAllocator& alloc, Operand* dst, Operand* src) : Instruction(alloc, ID, OpCode_StoreParam)
-			{
-				operands.assign(dst, src);
-			}
-
-			Operand* GetSource() const { return operands[0]; }
-			Operand* GetDestination() const { return operands[1]; }
-			size_t GetParamIdx() const { return cast<Constant>(operands[1])->imm().ToSizeT(); }
 		};
 
 		class LoadParamInstr : public ResultInstr

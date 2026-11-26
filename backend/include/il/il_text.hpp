@@ -29,7 +29,6 @@ namespace HXSL
 			case OpCode_JumpZero: return "jz";
 			case OpCode_JumpNotZero: return "jnz";
 
-			case OpCode_StoreParam: return "starg";
 			case OpCode_LoadParam: return "ldarg";
 			case OpCode_StoreRefParam: return "strefarg";
 			case OpCode_LoadRefParam: return "ldrefarg";

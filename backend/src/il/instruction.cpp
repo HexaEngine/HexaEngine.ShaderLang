@@ -152,14 +152,13 @@ namespace HXSL
 			{
 				auto callInstr = cast<CallInstr>(this);
 				auto function = CloneOperand(alloc, callInstr->GetOperand(0));
-				if (callInstr->GetResult() != INVALID_VARIABLE)
+				auto count = callInstr->GetArgumentCount();
+				auto* callClone = alloc.Alloc<CallInstr>(alloc, callInstr->GetResult(), function, count);
+				for (size_t i = 0; i < count; ++i)
 				{
-					cloned = alloc.Alloc<CallInstr>(alloc, callInstr->GetResult(), function);
+					callClone->GetArgument(i) = CloneOperand(alloc, callInstr->GetArgument(i));
 				}
-				else
-				{
-					cloned = alloc.Alloc<CallInstr>(alloc, function);
-				}
+				cloned = callClone;
 				break;
 			}
 			case Value::JumpInstrVal:
@@ -219,14 +218,6 @@ namespace HXSL
 				auto loadParamInstr = cast<LoadParamInstr>(this);
 				auto src = CloneOperand(alloc, loadParamInstr->GetOperand(0));
 				cloned = alloc.Alloc<LoadParamInstr>(alloc, loadParamInstr->GetResult(), src);
-				break;
-			}
-			case Value::StoreParamInstrVal:
-			{
-				auto storeParamInstr = cast<StoreParamInstr>(this);
-				auto dst = CloneOperand(alloc, storeParamInstr->GetOperand(0));
-				auto src = CloneOperand(alloc, storeParamInstr->GetOperand(1));
-				cloned = alloc.Alloc<StoreParamInstr>(alloc, dst, src);
 				break;
 			}
 			case Value::MoveInstrVal:

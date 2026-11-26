@@ -424,7 +424,15 @@ namespace HXSL
                     
                     if (targetBlob)
                     {
+                        std::vector<Number> arguments;
+                        arguments.reserve(callInstr->GetArgumentCount());
+                        for (size_t i = 0; i < callInstr->GetArgumentCount(); ++i)
+                        {
+                            arguments.push_back(GetOperandValue(callInstr->GetArgument(i)));
+                        }
+
                         PushFrame(targetBlob);
+                        CurrentFrame().parameters = std::move(arguments);
                         
                         const auto& instructions = targetBlob->GetInstructions();
                         bool prevReturn = shouldReturn;
@@ -458,24 +466,6 @@ namespace HXSL
                     size_t paramIdx = loadParamInstr->GetParamIdx();
                     
                     SetRegister(loadParamInstr->GetResult(), frame.parameters[paramIdx]);
-                    break;
-                }
-
-                case OpCode_StoreParam:
-                {
-                    auto storeParamInstr = cast<StoreParamInstr>(instr);
-                    size_t paramIdx = storeParamInstr->GetParamIdx();
-                    Number value = GetOperandValue(storeParamInstr->GetSource());
-                    
-                    if (callStack.size() > 1)
-                    {
-                        auto& nextFrame = callStack[callStack.size() - 1];
-                        if (paramIdx >= nextFrame.parameters.size())
-                        {
-                            nextFrame.parameters.resize(paramIdx + 1);
-                        }
-                        nextFrame.parameters[paramIdx] = value;
-                    }
                     break;
                 }
 

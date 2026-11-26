@@ -26,7 +26,7 @@ namespace HXSL
 				}
 
 				auto opcode = instr.GetOpCode();
-				if (opcode == OpCode_Load || opcode == OpCode_Move || opcode == OpCode_Store || opcode == OpCode_StoreParam || opcode == OpCode_LoadParam || opcode == OpCode_Call) continue;
+				if (opcode == OpCode_Load || opcode == OpCode_Move || opcode == OpCode_Store || opcode == OpCode_LoadParam || opcode == OpCode_Call) continue;
 
 				if (auto res = dyn_cast<ResultInstr>(&instr))
 				{

@@ -11,32 +11,12 @@ namespace HXSL
 		{
 			const OptionCollection& options;
 
-			enum class ParamInfoType
-			{
-				Unknown,
-				VarId,
-				Imm,
-			};
-
-			struct ParamInfo
-			{
-				ParamInfoType type;
-				union
-				{
-					ILVarId varId;
-					Number imm;
-				};
-
-				ParamInfo() : type(ParamInfoType::Unknown), varId(ILVarId()) {}
-			};
-
 			struct InlineContext
 			{
 				FunctionLayout* caller;
 				FunctionLayout* callee;
 				CallInstr* callSite;
 
-				std::vector<ParamInfo> params;
 				dense_map<ILVarId, ILVarId> varIdMap;
 				dense_map<ILVarId, ILVarId> baseVarMap;
 				dense_map<ILLabel, ILLabel> blockMap;

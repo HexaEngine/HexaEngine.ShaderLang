@@ -28,7 +28,6 @@ namespace HXSL
 				LoadInstrVal,
 				StoreInstrVal,
 				LoadParamInstrVal,
-				StoreParamInstrVal,
 				MoveInstrVal,
 				PhiInstrVal,
 				ConstantVal,
