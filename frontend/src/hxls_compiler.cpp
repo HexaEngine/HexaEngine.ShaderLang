@@ -1,4 +1,6 @@
 #include "hxls_compiler.hpp"
+
+#include <filesystem>
 #include "compiler_context.hpp"
 
 #include "ast_modules/ast_context.hpp"
@@ -47,16 +49,16 @@ namespace HXSL
 
 			if (!fs)
 			{
-				std::cerr << "Error opening file." << std::endl;
-				continue;
+				std::cerr << "Could not open source file: " << file << std::endl;
+				return nullptr;
 			}
 
 			auto source = context->GetSourceManager().AddSource(fs, true);
 
 			if (!source->PrepareInputStream())
 			{
-				std::cerr << "Error reading file." << std::endl;
-				continue;
+				std::cerr << "Could not read source file: " << file << std::endl;
+				return nullptr;
 			}
 
 			Preprocessor preprocessor = Preprocessor(logger);
@@ -93,26 +95,35 @@ namespace HXSL
 		return conv.Convert(compilation);
 	}
 
-	void Compiler::Compile(const std::vector<std::string>& files, const std::string& output, const ConstSpan<AssemblyReference>& references)
+	bool Compiler::Compile(const std::vector<std::string>& files, const std::string& output, const ConstSpan<AssemblyReference>& references)
 	{
 		auto context = CompilerContext::Create();
 		AssemblyResolver& resolver = context->GetResolver();
 		for (const auto& reference : references)
 		{
-			resolver.Resolve(reference);
+			auto directory = std::filesystem::path(reference.name).parent_path();
+			if (!directory.empty()) resolver.AddSearchPath(directory.string());
+		}
+		for (const auto& reference : references)
+		{
+			if (!resolver.Resolve(reference))
+			{
+				std::cerr << "Could not resolve reference: " << reference.name << std::endl;
+				return false;
+			}
 		}
 		auto& loadContext = context->GetAssemblyLoadContext();
 		auto collection = loadContext.BuildCollection();
-		CompileCore(files, output, collection);
+		return CompileCore(files, output, collection);
 	}
 
-	void Compiler::Compile(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references)
+	bool Compiler::Compile(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references)
 	{
 		auto context = CompilerContext::Create();
-		CompileCore(files, output, references);
+		return CompileCore(files, output, references);
 	}
 
-	void Compiler::CompileCore(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references)
+	bool Compiler::CompileCore(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references)
 	{
 		TextSpan::textSpanGetSpan = textSpanGetSpan;
 		TextSpan::textSpanGetStr = textSpanGetStr;
@@ -125,7 +136,7 @@ namespace HXSL
 		auto module = CompileFrontend(logger.get(), files, references);
 		if (!module)
 		{
-			return;
+			return false;
 		}
 
 		auto pModule = module.get();
@@ -143,7 +154,7 @@ namespace HXSL
 			if (!entryPoint)
 			{
 				std::cerr << "Entry point not found: " << entryPointName << std::endl;
-				return;
+				return false;
 			}
 		}
 
@@ -166,19 +177,21 @@ namespace HXSL
 			if (entryPoint && !entryPoint->GetCodeBlob())
 			{
 				std::cerr << "Entry point has no executable IL: " << entryPointName << std::endl;
-				return;
+				return false;
 			}
 
 			auto outputStream = FileStream::OpenCreate(output.c_str());
 			if (outputStream == nullptr)
 			{
-				std::cerr << "Error opening output file." << std::endl;
-				return;
+				std::cerr << "Could not open output file: " << output << std::endl;
+				return false;
 			}
 
 			AssemblyWriter writer = { outputStream };
 			writer.Write(assembly.get());
+			return true;
 		}
+		return false;
 	}
 
 	void Compiler::SetIncludeHandler(IncludeOpen includeOpen, IncludeClose includeClose)

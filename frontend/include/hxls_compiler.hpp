@@ -18,12 +18,12 @@ namespace HXSL
 		std::string entryPointName;
 		IncludeOpen includeOpen_;
 		IncludeClose includeClose_;
-		void CompileCore(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references);
+		bool CompileCore(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references);
 	public:
 		Compiler(const OptionCollection& options) : options(options) {}
 
-		void Compile(const std::vector<std::string>& files, const std::string& output, const ConstSpan<AssemblyReference>& references = {});
-		void Compile(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references);
+		bool Compile(const std::vector<std::string>& files, const std::string& output, const ConstSpan<AssemblyReference>& references = {});
+		bool Compile(const std::vector<std::string>& files, const std::string& output, const AssemblyCollection& references);
 		void SetEntryPoint(std::string name) { entryPointName = std::move(name); }
 		void SetIncludeHandler(IncludeOpen includeOpen, IncludeClose includeClose);
 	};

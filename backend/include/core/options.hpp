@@ -1,5 +1,8 @@
 #pragma once
 
+#include <array>
+#include <string_view>
+
 #include <utils/bump_allocator.hpp>
 #include <utils/dense_map.hpp>
 #include <utils/span.hpp>
@@ -94,6 +97,34 @@ namespace HXSL
 			static constexpr StringSpan Key = { t, cstrlen(t) };
 		};
 
+		template<typename... Descriptors>
+		struct OptionRegistry
+		{
+			static_assert([] {
+				constexpr std::array<std::string_view, sizeof...(Descriptors)> keys{ Descriptors::Key.view()... };
+				for (size_t i = 0; i < keys.size(); ++i)
+				{
+					for (size_t j = i + 1; j < keys.size(); ++j)
+					{
+						if (keys[i] == keys[j]) return false;
+					}
+				}
+				return true;
+			}(), "Compiler option keys must be unique.");
+
+			template<typename Visitor>
+			static constexpr void ForEach(Visitor&& visitor)
+			{
+				(visitor.template operator()<Descriptors>(), ...);
+			}
+
+			template<typename Visitor>
+			static constexpr bool Visit(std::string_view key, Visitor&& visitor)
+			{
+				return ((key == Descriptors::Key.view() && (visitor.template operator()<Descriptors>(), true)) || ...);
+			}
+		};
+
 		class OptionCollection
 		{
 			dense_map<StringSpan, OptionValue> map;
@@ -142,6 +173,11 @@ namespace HXSL
 		using InlinerAggressiveInline = OptionDescriptor<OptionType::Bool, InlinerAggressiveInlineKey>;
 
 		static constexpr char InlinerInlineExternKey[] = "Inliner.InlineExtern";
-		using InlinerInlineExtern = OptionDescriptor<OptionType::Bool, InlinerInlineExternKey>;
+		struct InlinerInlineExtern : OptionDescriptor<OptionType::Bool, InlinerInlineExternKey>
+		{
+			static constexpr std::string_view Description = "Allow inlining functions from reference assemblies.";
+		};
+
+		using CompilerOptionRegistry = OptionRegistry<InlinerInlineExtern>;
 	}
 }

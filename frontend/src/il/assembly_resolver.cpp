@@ -8,10 +8,10 @@ namespace HXSL
 	{
 		for (const auto& path : searchPaths)
 		{
-			std::string fullPath = path + "/" + ref.name;
-			if (std::filesystem::exists(fullPath))
+			auto fullPath = std::filesystem::path(path) / ref.name;
+			if (std::filesystem::is_regular_file(fullPath))
 			{
-				return context.LoadFromFile(fullPath);
+				return context.LoadFromFile(fullPath.string());
 			}
 		}
 		return nullptr;
