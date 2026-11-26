@@ -62,13 +62,56 @@ namespace HXSL
 			DiscardMarkedInstructs(node);
 		}
 
+		static bool IsSourceVariablePhi(const PhiInstr& phi)
+		{
+			auto result = phi.GetResult();
+			if (result.temp()) return false;
+
+			auto source = result.StripVersion();
+			for (auto input : phi.GetOperands())
+			{
+				auto var = dyn_cast<Variable>(input);
+				if (!var || var->varId.StripVersion() != source) return false;
+			}
+
+			return true;
+		}
+
 		void SSAReducer::Reduce()
 		{
-			for (auto& phi : metadata.phiNodes)
+			if (metadata.phiNodes.empty())
 			{
+				Traverse();
+				return;
+			}
+
+			// Keep the existing mappings for sources that also participate in a mixed phi.
+			std::vector<bool> mixedSources(metadata.variables.size());
+			for (auto phi : metadata.phiNodes)
+			{
+				if (IsSourceVariablePhi(*phi)) continue;
+
+				auto result = phi->GetResult();
+				if (!result.temp()) mixedSources[result.id()] = true;
+				for (auto input : phi->GetOperands())
+				{
+					auto var = dyn_cast<Variable>(input);
+					if (var && !var->varId.temp()) mixedSources[var->varId.id()] = true;
+				}
+			}
+
+			for (auto phi : metadata.phiNodes)
+			{
+				auto result = phi->GetResult();
+				if (IsSourceVariablePhi(*phi) && !mixedSources[result.id()])
+				{
+					result = result.StripVersion();
+					phiMap.insert({ phi->GetResult(), result });
+				}
+
 				for (auto& p : phi->GetOperands())
 				{
-					phiMap.insert({ cast<Variable>(p)->varId, phi->GetResult() });
+					phiMap.insert({ cast<Variable>(p)->varId, result });
 				}
 			}
 
