@@ -2,483 +2,225 @@
 #define IL_INTERPRETER_HPP
 
 #include "pch/il.hpp"
+#include "il/il_helper.hpp"
+#include "il/il_text.hpp"
 
-namespace HXSL
+namespace HXSL::Backend
 {
-    namespace Backend
+    class ILInterpreter
     {
-        class ILInterpreter
+        struct StackFrame
         {
-        private:
+            const ILCodeBlob& blob;
+            const std::vector<Number>& parameters;
+            std::vector<Number> registers;
+            std::vector<Number> temporaries;
 
-            struct StackFrame
+            StackFrame(const ILCodeBlob& blob, const std::vector<Number>& parameters)
+                : blob(blob), parameters(parameters), registers(blob.GetMetadata().variables.size()),
+                  temporaries(blob.GetMetadata().tempVariables.size())
             {
-                std::vector<Number> parameters;
-                std::vector<Number> registers;
-                std::vector<Number> tempRegisters;
-                std::stack<Number> stack;
-                const ILCodeBlob* codeBlob;
-                
-                StackFrame(const ILCodeBlob* blob) : codeBlob(blob) {}
-            };
+            }
 
-            std::vector<StackFrame> callStack;
-            bool shouldReturn = false;
-            Number returnValue;
-
-        public:
-            ILInterpreter() = default;
-
-            Number Execute(const ILCodeBlob* blob, const std::vector<Number>& params = {})
+            Number& Register(ILVarId id)
             {
-                shouldReturn = false;
-                returnValue = Number();
-                callStack.clear();
+                return (id.temp() ? temporaries : registers).at(id.id());
+            }
 
-                PushFrame(blob);
-                
-                auto& frame = CurrentFrame();
-                frame.parameters = params;
-
-                const auto& instructions = blob->GetInstructions();
-
-                for (auto& instr : instructions)
+            Number Read(const Operand* operand)
+            {
+                if (auto* constant = dyn_cast<Constant>(operand))
                 {
-                    if (shouldReturn)
-                        break;
-
-                    ExecuteInstruction(&instr);
+                    return constant->imm();
                 }
-
-                return returnValue;
-            }
-
-        private:
-            StackFrame& CurrentFrame()
-            {
-                return callStack.back();
-            }
-
-            const StackFrame& CurrentFrame() const
-            {
-                return callStack.back();
-            }
-
-            void PushFrame(const ILCodeBlob* blob)
-            {
-                callStack.emplace_back(blob);
-                auto& frame = callStack.back();
-
-                const auto& metadata = blob->GetMetadata();
-                const auto& variables = metadata.variables;
-                const auto& tempVariables = metadata.tempVariables;
-
-                frame.registers.resize(variables.size());
-                frame.tempRegisters.resize(tempVariables.size());
-
-                for (size_t i = 0; i < frame.registers.size(); ++i)
+                if (auto* variable = dyn_cast<Variable>(operand))
                 {
-                    frame.registers[i] = Number();
+                    auto value = Register(variable->varId);
+                    if (value.Kind != NumberType_Unknown) return value;
+                    throw std::runtime_error("Read from an uninitialized IL register.");
                 }
-
-                for (size_t i = 0; i < frame.tempRegisters.size(); ++i)
-                {
-                    frame.tempRegisters[i] = Number();
-                }
+                throw std::runtime_error("Expected a scalar IL operand.");
             }
 
-            void PopFrame()
+            Number Convert(ILVarId id, const Number& value) const
             {
-                callStack.pop_back();
-            }
-
-            Number GetOperandValue(const Operand* operand)
-            {
-                if (!operand)
-                    return Number();
-
-                if (Operand::IsImm(operand))
+                auto type = blob.GetMetadata().GetVar(id).typeId;
+                auto* primitive = type ? dyn_cast<PrimitiveLayout>(type->def) : nullptr;
+                if (!primitive || primitive->GetClass() != PrimitiveClass_Scalar)
                 {
-                    return cast<Constant>(operand)->imm();
+                    throw std::runtime_error("Expected a scalar IL type.");
                 }
-                else if (Operand::IsVar(operand))
+                if (primitive->GetKind() == PrimitiveKind_Bool)
                 {
-                    auto& frame = CurrentFrame();
-                    auto var = cast<Variable>(operand);
-                    uint64_t index = var->varId.var.id;
-                    bool isTemp = var->varId.var.temp;
+                    return Number(value.ToBool());
+                }
+                auto result = Cast(value, type);
+                if (result.Kind == NumberType_Unknown)
+                {
+                    throw std::runtime_error("Unsupported scalar IL type.");
+                }
+                return result;
+            }
+        };
 
-                    if (isTemp)
+        static const Instruction* JumpTarget(const ILCodeBlob& blob, const JumpInstr& jump)
+        {
+            auto* target = blob.GetJumpTable().locations.at(jump.GetLabel()->label.value);
+            if (!target)
+            {
+                throw std::runtime_error("Invalid jump target.");
+            }
+            return target;
+        }
+
+        Number Run(const ILCodeBlob& blob, const std::vector<Number>& parameters, bool& discarded)
+        {
+            StackFrame frame(blob, parameters);
+            const auto& instructions = blob.GetInstructions();
+            auto* instr = instructions.empty() ? nullptr : &*instructions.begin();
+            while (instr)
+            {
+                const Instruction* next = instr->GetNext();
+                switch (instr->GetOpCode())
+                {
+                case OpCode_Return:
+                {
+                    auto* value = cast<ReturnInstr>(instr)->GetReturnValue();
+                    return value ? frame.Read(value) : Number();
+                }
+                case OpCode_Discard:
+                    discarded = true;
+                    return {};
+                case OpCode_Jump:
+                    next = JumpTarget(blob, *cast<JumpInstr>(instr));
+                    break;
+                case OpCode_JumpZero:
+                case OpCode_JumpNotZero:
+                {
+                    auto& jump = *cast<JumpInstr>(instr);
+                    if (frame.Read(jump.GetCondition()).ToBool() == jump.IsOp(OpCode_JumpNotZero))
                     {
-                        return frame.tempRegisters[index];
+                        next = JumpTarget(blob, jump);
                     }
-                    else
-                    {
-                        return frame.registers[index];
-                    }
+                    break;
                 }
+                case OpCode_Call:
+                {
+                    auto& call = *cast<CallInstr>(instr);
+                    auto* function = call.GetFunction()->funcId->func;
+                    auto* body = function->GetCodeBlob();
+                    if (!body)
+                    {
+                        throw std::runtime_error("Call target has no IL body: " + function->ToString());
+                    }
+                    std::vector<Number> arguments;
+                    arguments.reserve(call.GetArgumentCount());
+                    for (size_t i = 0; i < call.GetArgumentCount(); ++i)
+                    {
+                        arguments.push_back(frame.Read(call.GetArgument(i)));
+                    }
+                    auto result = Run(*body, arguments, discarded);
+                    if (discarded) return {};
+                    if (call.GetResult() != INVALID_VARIABLE)
+                    {
+                        frame.Register(call.GetResult()) = result;
+                    }
+                    break;
+                }
+                default:
+                    ExecuteInstruction(frame, *instr);
+                    break;
+                }
+                instr = next;
+            }
+            return {};
+        }
 
-                return Number();
+        static void ExecuteInstruction(StackFrame& frame, const Instruction& instr)
+        {
+            auto opcode = instr.GetOpCode();
+            if (auto* binary = dyn_cast<BinaryInstr>(&instr); binary && IsBinary(opcode))
+            {
+                auto lhs = frame.Read(binary->GetLHS());
+                auto rhs = frame.Read(binary->GetRHS());
+                frame.Register(binary->GetResult()) = FoldImm(lhs, rhs, opcode);
+                return;
             }
 
-            void SetRegister(const ILVarId& varId, const Number& value)
+            switch (opcode)
             {
-                auto& frame = CurrentFrame();
-                uint64_t index = varId.var.id;
-                bool isTemp = varId.var.temp;
-
-                if (isTemp)
+            case OpCode_Noop:
+                break;
+            case OpCode_Move:
+            {
+                auto& move = *cast<MoveInstr>(&instr);
+                frame.Register(move.GetResult()) = frame.Read(move.GetSource());
+                break;
+            }
+            case OpCode_LoadParam:
+            {
+                auto& load = *cast<LoadParamInstr>(&instr);
+                auto id = load.GetResult();
+                frame.Register(id) = frame.Convert(id, frame.parameters.at(load.GetParamIdx()));
+                break;
+            }
+            case OpCode_Load:
+            {
+                auto& load = *cast<LoadInstr>(&instr);
+                frame.Register(load.GetResult()) = frame.Read(load.GetOperand(0));
+                break;
+            }
+            case OpCode_Store:
+            {
+                auto& store = *cast<StoreInstr>(&instr);
+                frame.Register(cast<Variable>(store.GetDestination())->varId) = frame.Read(store.GetSource());
+                break;
+            }
+            case OpCode_Zero:
+            case OpCode_Cast:
+            {
+                auto& unary = *cast<UnaryInstr>(&instr);
+                auto id = unary.GetResult();
+                auto value = opcode == OpCode_Zero ? Number(0) : frame.Read(unary.GetOperand());
+                frame.Register(id) = frame.Convert(id, value);
+                break;
+            }
+            case OpCode_LogicalNot:
+            case OpCode_BitwiseNot:
+            case OpCode_Negate:
+            case OpCode_Increment:
+            case OpCode_Decrement:
+            {
+                auto& unary = *cast<UnaryInstr>(&instr);
+                auto value = frame.Read(unary.GetOperand());
+                auto id = unary.GetResult();
+                if (opcode == OpCode_Increment || opcode == OpCode_Decrement)
                 {
-                    frame.tempRegisters[index] = value;
+                    auto one = frame.Convert(id, Number(1));
+                    frame.Register(id) = opcode == OpCode_Increment ? value + one : value - one;
                 }
                 else
                 {
-                    frame.registers[index] = value;
+                    frame.Register(id) = FoldImm(value, {}, opcode);
                 }
+                break;
             }
+            default:
+                throw std::runtime_error("Unsupported IL opcode: " + OpCodeToString(opcode));
+            }
+        }
 
-            void ExecuteInstruction(const Instruction* instr)
+    public:
+        Number Execute(const ILCodeBlob* blob, const std::vector<Number>& params = {})
+        {
+            if (!blob)
             {
-                ILOpCode opcode = instr->GetOpCode();
-
-                switch (opcode)
-                {
-                case OpCode_Noop:
-                    break;
-
-                case OpCode_Move:
-                {
-                    auto moveInstr = cast<MoveInstr>(instr);
-                    Number src = GetOperandValue(moveInstr->GetSource());
-                    SetRegister(moveInstr->GetResult(), src);
-                    break;
-                }
-
-                case OpCode_Return:
-                {
-                    auto retInstr = cast<ReturnInstr>(instr);
-                    Operand* retVal = retInstr->GetReturnValue();
-                    if (retVal)
-                    {
-                        returnValue = GetOperandValue(retVal);
-                    }
-                    shouldReturn = true;
-                    break;
-                }
-
-                case OpCode_Add:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs + rhs);
-                    break;
-                }
-
-                case OpCode_Subtract:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs - rhs);
-                    break;
-                }
-
-                case OpCode_Multiply:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs * rhs);
-                    break;
-                }
-
-                case OpCode_Divide:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs / rhs);
-                    break;
-                }
-
-                case OpCode_Modulus:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs % rhs);
-                    break;
-                }
-
-                case OpCode_BitwiseAnd:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs & rhs);
-                    break;
-                }
-
-                case OpCode_BitwiseOr:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs | rhs);
-                    break;
-                }
-
-                case OpCode_BitwiseXor:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs ^ rhs);
-                    break;
-                }
-
-                case OpCode_BitwiseShiftLeft:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs << rhs);
-                    break;
-                }
-
-                case OpCode_BitwiseShiftRight:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), lhs >> rhs);
-                    break;
-                }
-
-                case OpCode_LessThan:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)(lhs < rhs)));
-                    break;
-                }
-
-                case OpCode_LessThanOrEqual:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)(lhs <= rhs)));
-                    break;
-                }
-
-                case OpCode_GreaterThan:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)(lhs > rhs)));
-                    break;
-                }
-
-                case OpCode_GreaterThanOrEqual:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)(lhs >= rhs)));
-                    break;
-                }
-
-                case OpCode_Equal:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)(lhs == rhs)));
-                    break;
-                }
-
-                case OpCode_NotEqual:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)(lhs != rhs)));
-                    break;
-                }
-
-                case OpCode_AndAnd:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)((lhs.u8 != 0) && (rhs.u8 != 0))));
-                    break;
-                }
-
-                case OpCode_OrOr:
-                {
-                    auto binInstr = cast<BinaryInstr>(instr);
-                    Number lhs = GetOperandValue(binInstr->GetLHS());
-                    Number rhs = GetOperandValue(binInstr->GetRHS());
-                    SetRegister(binInstr->GetResult(), Number((uint8_t)((lhs.u8 != 0) || (rhs.u8 != 0))));
-                    break;
-                }
-
-                case OpCode_Negate:
-                {
-                    auto unaryInstr = cast<UnaryInstr>(instr);
-                    Number op = GetOperandValue(unaryInstr->GetOperand());
-                    SetRegister(unaryInstr->GetResult(), -op);
-                    break;
-                }
-
-                case OpCode_LogicalNot:
-                {
-                    auto unaryInstr = cast<UnaryInstr>(instr);
-                    Number op = GetOperandValue(unaryInstr->GetOperand());
-                    SetRegister(unaryInstr->GetResult(), Number((uint8_t)(op.u8 == 0)));
-                    break;
-                }
-
-                case OpCode_BitwiseNot:
-                {
-                    auto unaryInstr = cast<UnaryInstr>(instr);
-                    Number op = GetOperandValue(unaryInstr->GetOperand());
-                    SetRegister(unaryInstr->GetResult(), ~op);
-                    break;
-                }
-
-                case OpCode_Increment:
-                {
-                    auto unaryInstr = cast<UnaryInstr>(instr);
-                    Number op = GetOperandValue(unaryInstr->GetOperand());
-                    SetRegister(unaryInstr->GetResult(), op + Number((uint32_t)1));
-                    break;
-                }
-
-                case OpCode_Decrement:
-                {
-                    auto unaryInstr = cast<UnaryInstr>(instr);
-                    Number op = GetOperandValue(unaryInstr->GetOperand());
-                    SetRegister(unaryInstr->GetResult(), op - Number((uint32_t)1));
-                    break;
-                }
-
-                case OpCode_Push:
-                {
-                    auto& frame = CurrentFrame();
-                    auto operand = instr->GetOperand(0);
-                    Number value = GetOperandValue(operand);
-                    frame.stack.push(value);
-                    break;
-                }
-
-                case OpCode_Pop:
-                {
-                    auto& frame = CurrentFrame();
-                    auto resultInstr = cast<ResultInstr>(instr);
-                    Number value = frame.stack.top();
-                    frame.stack.pop();
-                    SetRegister(resultInstr->GetResult(), value);
-                    break;
-                }
-
-                case OpCode_Load:
-                {
-                    auto loadInstr = cast<LoadInstr>(instr);
-                    Number value = GetOperandValue(loadInstr->GetOperand(0));
-                    SetRegister(loadInstr->GetResult(), value);
-                    break;
-                }
-
-                case OpCode_Store:
-                {
-                    auto storeInstr = cast<StoreInstr>(instr);
-                    Number value = GetOperandValue(storeInstr->GetSource());
-                    if (Operand::IsVar(storeInstr->GetDestination()))
-                    {
-                        auto var = cast<Variable>(storeInstr->GetDestination());
-                        SetRegister(var->varId, value);
-                    }
-                    break;
-                }
-
-                case OpCode_Cast:
-                {
-                    auto unaryInstr = cast<UnaryInstr>(instr);
-                    Number op = GetOperandValue(unaryInstr->GetOperand());
-                    SetRegister(unaryInstr->GetResult(), op);
-                    break;
-                }
-
-                case OpCode_Call:
-                {
-                    auto callInstr = cast<CallInstr>(instr);
-                    auto func = callInstr->GetFunction();
-                    auto funcLayout = func->funcId->func;
-                    auto targetBlob = funcLayout->GetCodeBlob();
-                    
-                    if (targetBlob)
-                    {
-                        std::vector<Number> arguments;
-                        arguments.reserve(callInstr->GetArgumentCount());
-                        for (size_t i = 0; i < callInstr->GetArgumentCount(); ++i)
-                        {
-                            arguments.push_back(GetOperandValue(callInstr->GetArgument(i)));
-                        }
-
-                        PushFrame(targetBlob);
-                        CurrentFrame().parameters = std::move(arguments);
-                        
-                        const auto& instructions = targetBlob->GetInstructions();
-                        bool prevReturn = shouldReturn;
-                        shouldReturn = false;
-                        
-                        for (auto& targetInstr : instructions)
-                        {
-                            if (shouldReturn)
-                                break;
-                            
-                            ExecuteInstruction(&targetInstr);
-                        }
-                        
-                        Number result = returnValue;
-                        shouldReturn = prevReturn;
-                        
-                        PopFrame();
-                        
-                        if (callInstr->GetResult().raw != INVALID_VARIABLE.raw)
-                        {
-                            SetRegister(callInstr->GetResult(), result);
-                        }
-                    }
-                    break;
-                }
-
-                case OpCode_LoadParam:
-                {
-                    auto loadParamInstr = cast<LoadParamInstr>(instr);
-                    auto& frame = CurrentFrame();
-                    size_t paramIdx = loadParamInstr->GetParamIdx();
-                    
-                    SetRegister(loadParamInstr->GetResult(), frame.parameters[paramIdx]);
-                    break;
-                }
-
-                case OpCode_Discard:
-                    shouldReturn = true;
-                    break;
-
-                default:
-                    break;
-                }
+                throw std::invalid_argument("No IL body to execute.");
             }
-        };
-    }
+            bool discarded = false;
+            return Run(*blob, params, discarded);
+        }
+    };
 }
 
 #endif

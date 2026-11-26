@@ -24,14 +24,10 @@ namespace HXSL
 
 			container.clear();
 			dense_map<ILVarId, ILVarId> varMap;
-			for (auto& block : blocksSorted)
+			for (size_t i = 0; i < blocksSorted.size(); ++i)
 			{
+				auto* block = blocksSorted[i];
 				auto& instructions = block->GetInstructions();
-				if (instructions.empty())
-				{
-					continue;
-				}
-
 				Instruction* firstInstr = nullptr;
 				for (auto& instr : instructions)
 				{
@@ -78,6 +74,30 @@ namespace HXSL
 					}
 
 					container.append_move(clonedInstr);
+				}
+				// A physical fallthrough in the blob must agree with the CFG edge.
+				const auto& successors = block->GetSuccessors();
+				auto next = i + 1 < blocksSorted.size() ? blocksSorted[i + 1] : nullptr;
+				if (!successors.empty() && block->GetType() != ControlFlowType_Unconditional)
+				{
+					auto fallthrough = successors.front();
+					if (block->GetType() == ControlFlowType_Conditional && successors.size() == 2)
+					{
+						auto target = cast<JumpInstr>(&instructions.back())->GetLabel()->label.value;
+						fallthrough = fallthrough == target ? successors.back() : fallthrough;
+					}
+					if (!next || next->GetId() != fallthrough || !firstInstr)
+					{
+						auto* label = allocator.Alloc<Label>(ILLabel(fallthrough));
+						auto* jump = allocator.Alloc<JumpInstr>(allocator, OpCode_Jump, label);
+						container.append_move(jump);
+						if (!firstInstr) firstInstr = jump;
+					}
+				}
+				else if (!firstInstr)
+				{
+					firstInstr = allocator.Alloc<ReturnInstr>(allocator);
+					container.append_move(firstInstr);
 				}
 				if (firstInstr)
 				{

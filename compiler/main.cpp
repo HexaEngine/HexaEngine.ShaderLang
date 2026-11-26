@@ -22,6 +22,7 @@ int main()
 	SetLocale("en_US");
 
 	Compiler compiler = Compiler(options);
+	compiler.SetEntryPoint("main");
 	compiler.Compile({ "example/inline_multiblock.txt" }, "inline_multiblock.hlib");
 
 	/*

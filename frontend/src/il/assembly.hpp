@@ -70,6 +70,7 @@ namespace HXSL
 		uptr<SymbolTable> table;
 		uptr<Module> module;
 		RecordId entryPoint = {};
+		Backend::FunctionLayout* entryPointLayout = nullptr;
 		Architecture architecture = Architecture::Unknown;
 		LanguageIdentifier languageId = LanguageIdentifier::Unknown;
 
@@ -86,13 +87,7 @@ namespace HXSL
 
 		RecordId GetEntryPointId() const { return entryPoint; }
 
-		Backend::FunctionLayout* GetEntryPoint()
-		{
-			if (entryPoint.IsNull()) return nullptr;
-			auto mainModule = GetModule();
-			auto& entryPointSymbol = mainModule->GetExportTable()[entryPoint];
-			return Backend::cast<Backend::FunctionLayout>(entryPointSymbol.layout);
-		}
+		Backend::FunctionLayout* GetEntryPoint();
 
 		Architecture GetArchitecture() const { return architecture; }
 

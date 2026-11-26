@@ -11,8 +11,9 @@ namespace HXSL
 	{
 		auto langId = assembly->GetLanguageIdentifier();
 		auto arch = assembly->GetArchitecture();
-		auto entryPointId = assembly->GetEntryPointId();
-		AssemblyHeader header = { langId, arch, entryPointId };
+		auto* entryPoint = assembly->GetEntryPoint();
+		AssemblyHeader header = { langId, arch, {} };
+		auto headerPosition = stream->Position();
 		header.Write(stream.Get());
 
 		auto references = assembly->GetReferencedAssemblies();
@@ -25,5 +26,14 @@ namespace HXSL
 		auto module = assembly->GetModule();
 		ModuleWriter writer = { stream };
 		writer.Write(module);
+
+		if (entryPoint)
+		{
+			header.entryPoint = writer.GetRecordId(entryPoint);
+			auto end = stream->Position();
+			stream->Position(headerPosition);
+			header.Write(stream.Get());
+			stream->Position(end);
+		}
 	}
 }

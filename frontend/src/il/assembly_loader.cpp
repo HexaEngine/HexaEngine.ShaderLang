@@ -35,11 +35,14 @@ namespace HXSL
 		auto fs = FileStream::OpenRead(path.data());
 		if (!fs)
 		{
-			throw std::runtime_error("");
+			throw std::runtime_error("Could not open assembly file.");
 		}
 		AssemblyReader reader = { *this, fs };
 		uptr<Assembly> ass;
-		reader.Read(path, ass);
+		if (reader.Read(path, ass) != AssemblyLoadResult::Success)
+		{
+			throw std::runtime_error("Could not read assembly file.");
+		}
 		assemblies.push_back(std::move(ass));
 		auto pAss = assemblies.back().get();
 		nameToAssembly.insert({ pAss->GetName(), pAss });

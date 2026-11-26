@@ -13,7 +13,6 @@ namespace HXSL
 		uptr<Assembly> assembly;
 		Architecture architecture = Architecture::Any;
 		LanguageIdentifier languageId = LanguageIdentifier::Unknown;
-		RecordId entryPoint;
 		std::vector<AssemblyReference> referencedAssemblies;
 
 	public:
@@ -42,7 +41,15 @@ namespace HXSL
 
 		AssemblyBuilder& SetEntryPoint(RecordId id)
 		{
-			assembly->entryPoint = entryPoint;
+			assembly->entryPoint = id;
+			assembly->entryPointLayout = nullptr;
+			return *this;
+		}
+
+		AssemblyBuilder& SetEntryPoint(Backend::FunctionLayout* function)
+		{
+			assembly->entryPoint = {};
+			assembly->entryPointLayout = function;
 			return *this;
 		}
 

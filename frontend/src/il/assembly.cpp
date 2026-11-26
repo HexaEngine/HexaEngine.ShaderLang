@@ -33,6 +33,30 @@ namespace HXSL
 		name = make_uptr<std::string>(span.str());
 	}
 
+	Backend::FunctionLayout* Assembly::GetEntryPoint()
+	{
+		if (entryPointLayout) return entryPointLayout;
+		if (entryPoint.IsNull()) return nullptr;
+
+		auto& exports = module->GetExportTable();
+		if (!entryPoint.IsExport() || entryPoint.Index() > exports.size())
+		{
+			throw std::invalid_argument("Invalid assembly entry-point record.");
+		}
+
+		auto& entry = exports[entryPoint];
+		if (entry.type != Backend::LayoutType::FunctionLayoutType)
+		{
+			throw std::invalid_argument("Assembly entry-point record must refer to a function.");
+		}
+
+		if (!entry.layout && module->GetReader())
+		{
+			return Backend::dyn_cast<Backend::FunctionLayout>(module->GetReader()->ReadSymbol(entryPoint));
+		}
+		return Backend::dyn_cast<Backend::FunctionLayout>(entry.layout);
+	}
+
 	SymbolHandle Assembly::AddSymbol(const StringSpan& name, SymbolDef* def, const ObjPtr<SymbolMetadata>& metadata, SymbolTableNode* lookupIndex)
 	{
 		if (sealed)

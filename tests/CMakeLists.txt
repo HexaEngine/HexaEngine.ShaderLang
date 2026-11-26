@@ -37,3 +37,11 @@ endif()
 
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
+
+add_test(NAME interpreter_smoke
+    COMMAND ${CMAKE_COMMAND}
+        -DCOMPILER=$<TARGET_FILE:HXSLCompiler>
+        -DINTERPRETER=$<TARGET_FILE:HXSLInterpreter>
+        -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/interpreter_smoke
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/interpreter_smoke.cmake
+)

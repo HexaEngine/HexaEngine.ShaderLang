@@ -129,10 +129,29 @@ namespace HXSL
 		}
 
 		auto pModule = module.get();
+		Backend::FunctionLayout* entryPoint = nullptr;
+		if (!entryPointName.empty())
+		{
+			for (auto* function : pModule->GetAllFunctions())
+			{
+				if (!Backend::isa<Backend::FunctionLayout>(function) || function->IsExtern() ||
+					function->GetName().str() != entryPointName) continue;
+
+				entryPoint = function;
+				break;
+			}
+			if (!entryPoint)
+			{
+				std::cerr << "Entry point not found: " << entryPointName << std::endl;
+				return;
+			}
+		}
+
 		AssemblyBuilder builder = AssemblyBuilder(output);
 		builder.SetModule(std::move(module))
 			.SetArchitecture(Architecture::Any)
-			.SetLanguageId(LanguageIdentifier::HXSL_1_0);
+			.SetLanguageId(LanguageIdentifier::HXSL_1_0)
+			.SetEntryPoint(entryPoint);
 
 		auto assembly = builder.Build();
 
@@ -144,6 +163,12 @@ namespace HXSL
 
 		if (!logger->HasErrors())
 		{
+			if (entryPoint && !entryPoint->GetCodeBlob())
+			{
+				std::cerr << "Entry point has no executable IL: " << entryPointName << std::endl;
+				return;
+			}
+
 			auto outputStream = FileStream::OpenCreate(output.c_str());
 			if (outputStream == nullptr)
 			{
