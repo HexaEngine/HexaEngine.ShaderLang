@@ -176,11 +176,12 @@ protected:
 		stats.outliers = result.outliers;
 		auto& samples = stats.samples;
 
+		if (samples.empty()) return stats;
 		const double size_inv = 1.0 / samples.size();
 
 		uint64_t sum = 0;
-		uint64_t min = 0;
-		uint64_t max = std::numeric_limits<uint64_t>::max();
+		uint64_t min = std::numeric_limits<uint64_t>::max();
+		uint64_t max = 0;
 		for (uint64_t sample : samples)
 		{
 			sum += sample;

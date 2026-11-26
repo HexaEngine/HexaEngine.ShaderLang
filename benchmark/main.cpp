@@ -1,15 +1,15 @@
-#include "utils/dense_map_simd.hpp"
+#include <unordered_map>
 #include "utils/dense_map.hpp"
 #include "benchmark_base.hpp"
 
 #include <windows.h>
 
-class DenseMapSIMDBench : public Benchmark<DenseMapSIMDBench>
+class UnorderedMapBench : public Benchmark<UnorderedMapBench>
 {
-	dense_map_simd<size_t, size_t> map;
+	std::unordered_map<size_t, size_t> map;
 	size_t idx = 0;
 public:
-	DenseMapSIMDBench() : Benchmark(10, 1, 1000000, 1000)
+	UnorderedMapBench() : Benchmark(10, 1, 1000000, 1000)
 	{
 	}
 
@@ -38,7 +38,7 @@ public:
 
 class DenseMapBench : public Benchmark<DenseMapBench>
 {
-	dense_map<size_t, size_t> map;
+	HXSL::dense_map<size_t, size_t> map;
 	size_t idx = 0;
 public:
 	DenseMapBench() : Benchmark(10, 1, 1000000, 1000)
@@ -81,12 +81,12 @@ int main()
 	SetPriorityClass(GetCurrentProcess(), REALTIME_PRIORITY_CLASS);
 	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
 
-	std::cout << "dense_map non SIMD\n";
+	std::cout << "dense_map\n";
 	DenseMapBench n;
 	n.run().print_stats();
 
-	std::cout << "dense_map SIMD AVX2\n";
-	DenseMapSIMDBench bench;
+	std::cout << "std::unordered_map\n";
+	UnorderedMapBench bench;
 	bench.run().print_stats();
 
 	return 0;

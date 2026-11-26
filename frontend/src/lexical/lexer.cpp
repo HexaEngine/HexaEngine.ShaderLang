@@ -169,6 +169,7 @@ namespace HXSL
 						return Token(state.AsTextSpan(idx, width), TokenType_Whitespace);
 					}
 
+					state.Column += static_cast<uint32_t>(width);
 					current = next;
 				}
 				else

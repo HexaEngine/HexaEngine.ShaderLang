@@ -71,6 +71,7 @@ namespace HXSL
 		}
 		break;
 		case NodeType_AssignmentExpression:
+		case NodeType_CompoundAssignmentExpression:
 		{
 			auto assignment = cast<AssignmentExpression>(expr);
 			ExpressionPtr target = popFromStack(operandStack);

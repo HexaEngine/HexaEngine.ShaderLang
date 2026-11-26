@@ -2,7 +2,7 @@
 #in
 -5 + 3;
 #ast
-[PrefixExpression] ID: 1 Span: -5 + 3 (Line: 1 Column: 1)
-  [BinaryExpression] ID: 2 Span: 5 + 3 (Line: 1 Column: 2)
-    [ConstantExpression] ID: 3 Span: 5 (Line: 1 Column: 2)
-    [ConstantExpression] ID: 4 Span: 3 (Line: 1 Column: 6)
+[BinaryExpression] Span: -5 + 3 (Line: 1 Column: 1)
+  [PrefixExpression] Span: -5 (Line: 1 Column: 1)
+    [LiteralExpression] Span: 5 (Line: 1 Column: 2)
+  [LiteralExpression] Span: 3 (Line: 1 Column: 6)

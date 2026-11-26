@@ -2,22 +2,22 @@
 #in
 5 ? 3 : 4;
 #ast
-[TernaryExpression] ID: 1 Span: 5 ? 3 : 4 (Line: 1 Column: 1)
-  [ConstantExpression] ID: 2 Span: 5 (Line: 1 Column: 1)
-  [ConstantExpression] ID: 3 Span: 3 (Line: 1 Column: 5)
-  [ConstantExpression] ID: 4 Span: 4 (Line: 1 Column: 9)
+[TernaryExpression] Span: 5 ? 3 : 4 (Line: 1 Column: 1)
+  [LiteralExpression] Span: 5 (Line: 1 Column: 1)
+  [LiteralExpression] Span: 3 (Line: 1 Column: 5)
+  [LiteralExpression] Span: 4 (Line: 1 Column: 9)
 
 #case
 #in
 a ? b : c ? d : e ? f : g;
 #ast
-[TernaryExpression] ID: 1 Span: a ? b : c ? d : e ? f : g (Line: 1 Column: 1)
-  [MemberReferenceExpression] ID: 2 Span: a (Line: 1 Column: 1)
-  [MemberReferenceExpression] ID: 3 Span: b (Line: 1 Column: 5)
-  [TernaryExpression] ID: 4 Span: c ? d : e ? f : g (Line: 1 Column: 9)
-    [MemberReferenceExpression] ID: 5 Span: c (Line: 1 Column: 9)
-    [MemberReferenceExpression] ID: 6 Span: d (Line: 1 Column: 13)
-    [TernaryExpression] ID: 7 Span: e ? f : g (Line: 1 Column: 17)
-      [MemberReferenceExpression] ID: 8 Span: e (Line: 1 Column: 17)
-      [MemberReferenceExpression] ID: 9 Span: f (Line: 1 Column: 21)
-      [MemberReferenceExpression] ID: 10 Span: g (Line: 1 Column: 25)
+[TernaryExpression] Span: a ? b : c ? d : e ? f : g (Line: 1 Column: 1)
+  [MemberReferenceExpression] Span: a (Line: 1 Column: 1)
+  [MemberReferenceExpression] Span: b (Line: 1 Column: 5)
+  [TernaryExpression] Span: c ? d : e ? f : g (Line: 1 Column: 9)
+    [MemberReferenceExpression] Span: c (Line: 1 Column: 9)
+    [MemberReferenceExpression] Span: d (Line: 1 Column: 13)
+    [TernaryExpression] Span: e ? f : g (Line: 1 Column: 17)
+      [MemberReferenceExpression] Span: e (Line: 1 Column: 17)
+      [MemberReferenceExpression] Span: f (Line: 1 Column: 21)
+      [MemberReferenceExpression] Span: g (Line: 1 Column: 25)

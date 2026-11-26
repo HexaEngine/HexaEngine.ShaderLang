@@ -2,8 +2,8 @@
 #in
 a + b + c;
 #ast
-[BinaryExpression] ID: 1 Span: a + b + c (Line: 1 Column: 1)
-  [BinaryExpression] ID: 2 Span: a + b (Line: 1 Column: 1)
-    [MemberReferenceExpression] ID: 3 Span: a (Line: 1 Column: 1)
-    [MemberReferenceExpression] ID: 4 Span: b (Line: 1 Column: 5)
-  [MemberReferenceExpression] ID: 5 Span: c (Line: 1 Column: 9)
+[BinaryExpression] Span: a + b + c (Line: 1 Column: 1)
+  [BinaryExpression] Span: a + b (Line: 1 Column: 1)
+    [MemberReferenceExpression] Span: a (Line: 1 Column: 1)
+    [MemberReferenceExpression] Span: b (Line: 1 Column: 5)
+  [MemberReferenceExpression] Span: c (Line: 1 Column: 9)

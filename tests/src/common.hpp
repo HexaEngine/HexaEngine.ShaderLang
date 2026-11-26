@@ -125,76 +125,35 @@ public:
 	}
 };
 
-using CompilationPtr = std::unique_ptr<CompilationUnit>;
-using ASTNodePtr = std::unique_ptr<ASTNode>;
-
-class HXSLTestBase
+class ASTTestBase : public ::testing::TestWithParam<std::tuple<std::string, std::string>>
 {
-public:
-	std::string LoadStringFromFile(const std::string& filename)
-	{
-		std::ifstream file(filename);
-		if (!file.is_open())
-		{
-			std::cerr << "Error opening file: " << filename << std::endl;
-			return "";
-		}
-		std::stringstream buffer;
-		buffer << file.rdbuf();
-		return buffer.str();
-	}
+protected:
+	virtual ASTNode* Parse(Parser& parser, TokenStream& stream) = 0;
 
-	void PrepareTestData(const std::string& data, Parser& parser, TokenStream& stream, CompilationPtr& compilation)
+	void Act()
 	{
+		auto expected = ParseTestFile(std::string(HXSL_TEST_FIXTURE_DIR) + "/" + std::get<0>(GetParam()));
+		ASSERT_FALSE(expected.content.empty()) << std::get<0>(GetParam());
 		Parser::InitializeSubSystems();
 
-		compilation = std::make_unique<CompilationUnit>();
-
-		LexerState state = LexerState(compilation.get(), data.c_str(), data.length());
-		stream = TokenStream(state, HXSLLexerConfig::Instance());
-		parser = Parser(stream, compilation.get());
-	}
-
-	virtual void Act() = 0;
-
-	virtual ~HXSLTestBase() = default;
-};
-
-class ASTTestBase : public HXSLTestBase, public ::testing::TestWithParam<std::tuple<std::string, std::string>>
-{
-	std::string input;
-	TestFileContent expect;
-
-protected:
-	ASTTestBase() : HXSLTestBase()
-	{
-	}
-
-	void SetUp() override
-	{
-		expect = ParseTestFile(std::get<0>(GetParam()));
-	}
-
-	virtual std::tuple<CompilationPtr, ASTNodePtr> ActCore(const std::string& input) = 0;
-
-	void Act() override
-	{
-		for (auto& content : expect.content)
+		for (auto& content : expected.content)
 		{
-			auto tuple = ActCore(content.input);
-			CompilationPtr compilation = std::move(std::get<0>(tuple));
-			ASTNodePtr target = std::move(std::get<1>(tuple));
-			if (compilation)
-			{
-				ASTValidatorVisitor validator;
-				validator.Validate(compilation.get(), target.get(), content);
-				ActPost(compilation.get(), target.get(), content);
-			}
-		}
-	}
+			SCOPED_TRACE(content.input);
+			ASTContext context;
+			ASTContext::SetCurrentContext(&context);
+			ILogger logger;
+			auto input = MemoryStream::Create(reinterpret_cast<uint8_t*>(content.input.data()), content.input.size(), false);
+			auto* source = context.GetSourceManager().AddSource(input, false);
+			ASSERT_TRUE(source->PrepareInputStream());
+			LexerContext lexer(context.GetIdentifierTable(), source, source->GetInputStream().get(), &logger, HXSLLexerConfig::Instance());
+			TokenStream stream(&lexer);
+			Parser parser(&logger, stream);
+			stream.TryAdvance();
 
-	virtual void ActPost(ILogger* log, ASTNode* actualAst, const ExpectFileSubContent& expected)
-	{
+			auto* node = Parse(parser, stream);
+			ASTValidatorVisitor validator;
+			validator.Validate(&logger, node, content);
+		}
 	}
 };
 

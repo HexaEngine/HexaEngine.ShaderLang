@@ -18,7 +18,7 @@ namespace MAD
 		const size_t n = data.size();
 		if (n % 2 == 0)
 		{
-			return static_cast<double>(data[n / 2 - 1] + data[n / 2]) / 2.0;
+			return (static_cast<double>(data[n / 2 - 1]) + static_cast<double>(data[n / 2])) / 2.0;
 		}
 		else
 		{
@@ -46,6 +46,7 @@ namespace MAD
 			deviations[i] = (std::abs(static_cast<double>(samples[i]) - med));
 		}
 
+		std::sort(deviations.begin(), deviations.end());
 		double mad = computeMedian(deviations);
 
 		if (mad < epsilon) return { samples, {} };

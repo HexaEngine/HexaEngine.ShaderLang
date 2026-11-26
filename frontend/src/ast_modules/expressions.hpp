@@ -111,8 +111,6 @@ namespace HXSL
 		}
 
 	public:
-		virtual ~ChainExpression() = default;
-
 		ChainExpression* GetNextExpression() const noexcept
 		{
 			return next;

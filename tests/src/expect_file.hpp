@@ -3,7 +3,7 @@
 
 #include "pch/std.hpp"
 
-#include "io/logger.hpp"
+#include "logging/logger.hpp"
 
 using namespace HXSL;
 

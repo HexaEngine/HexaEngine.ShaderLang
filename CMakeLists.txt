@@ -78,6 +78,7 @@ add_subdirectory(${PROJECT_SOURCE_DIR}/gui)
 add_subdirectory(${PROJECT_SOURCE_DIR}/benchmark)
 
 if(BUILD_TESTS)
+    enable_testing()
     add_subdirectory(${PROJECT_SOURCE_DIR}/tests)
 else()
     message(STATUS "GoogleTest is disabled. Skipping tests.")

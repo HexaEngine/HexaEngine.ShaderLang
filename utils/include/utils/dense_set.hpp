@@ -85,6 +85,7 @@ namespace HEXA_UTILS_NAMESPACE
         {
             const Entry* tombstone = nullptr;
             size_t index = hash & (capacity - 1);
+            const size_t tag = hash | EntryMetadata::FLAG_MASK;
             const size_t start = index;
             do
             {
@@ -103,7 +104,7 @@ namespace HEXA_UTILS_NAMESPACE
                         }
                     }
                 }
-                else if (entry->get_hash() == hash && key_equal(entry->key, key))
+                else if (entry->raw == tag && key_equal(entry->key, key))
                 {
                     return entry;
                 }
