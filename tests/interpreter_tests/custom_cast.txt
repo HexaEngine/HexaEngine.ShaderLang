@@ -1,0 +1,16 @@
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator int(Value value) { return 9; }
+    }
+
+    int main(Value x)
+    {
+        return (int)x;
+    }
+}
+#run
+0 9

@@ -1,0 +1,32 @@
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator + int(Value left, Value right) { return 7; }
+    }
+
+    int main(Value x)
+    {
+        return x + x;
+    }
+}
+#run
+0 7
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator - int(Value value) { return 8; }
+    }
+
+    int main(Value x)
+    {
+        return -x;
+    }
+}
+#run
+0 8

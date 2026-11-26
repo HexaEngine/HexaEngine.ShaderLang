@@ -1,0 +1,15 @@
+#case
+#in
+namespace Test
+{
+    int main()
+    {
+        return 3 + 4;
+    }
+}
+#il
+{
+loc_0:
+    %tmp0_0: int = add 3, 4
+    ret %tmp0_0: int
+}

@@ -1,0 +1,18 @@
+#case
+#in
+namespace Test
+{
+    int test(int x)
+    {
+        if (x > 3) { return x; }
+        return x * 2;
+    }
+
+    int main(int x)
+    {
+        return test(x);
+    }
+}
+#run
+2 4
+5 5

@@ -15,6 +15,7 @@
 #include "il/assembly_writer.hpp"
 #include "middleware/module_builder.hpp"
 #include "il/control_flow_analyzer.hpp"
+#include "il/il_code_blob.hpp"
 #include "optimizers/il_optimizer.hpp"
 #include "middleware/module_decompiler.hpp"
 #include "ast_modules/debug_visitor.hpp"
@@ -170,8 +171,23 @@ namespace HXSL
 		Backend::ControlFlowAnalyzer cfAnalyzer = Backend::ControlFlowAnalyzer(logger.get(), pModule);
 		cfAnalyzer.Analyze();
 
-		Backend::ILOptimizer optimizer = Backend::ILOptimizer(logger.get(), pModule, options);
-		optimizer.Optimize();
+		if (options.Get<Backend::OptimizerDisable>())
+		{
+			for (auto function : pModule->GetAllFunctions())
+			{
+				auto context = function->GetContext();
+				if (context->empty() || context->IsExtern()) continue;
+
+				auto code = pModule->GetAllocator().Alloc<Backend::ILCodeBlob>();
+				code->FromContext(context);
+				function->SetCodeBlob(code);
+			}
+		}
+		else
+		{
+			Backend::ILOptimizer optimizer = Backend::ILOptimizer(logger.get(), pModule, options);
+			optimizer.Optimize();
+		}
 
 		if (!logger->HasErrors())
 		{

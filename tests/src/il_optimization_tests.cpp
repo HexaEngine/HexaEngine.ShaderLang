@@ -6,6 +6,7 @@
 #include "il/assembly_loader.hpp"
 #include "il/il_code_blob.hpp"
 #include "logging/compiler_output.hpp"
+#include "lang/operator.hpp"
 
 namespace
 {
@@ -25,13 +26,33 @@ namespace
 		return result;
 	}
 
-	class ILOptimizationTest : public ::testing::TestWithParam<const char*>
+	void NameDecodedOperators(Backend::ILCodeBlob& code)
+	{
+		auto& metadata = code.GetMetadata();
+		for (auto call : metadata.functions)
+		{
+			auto op = Backend::dyn_cast<Backend::OperatorLayout>(call->func);
+			if (!op || !op->GetName().empty()) continue;
+
+			// Operator records store the operator enum without the display name.
+			auto name = "operator " + ToString(op->GetOperator());
+			op->SetName(metadata.allocator.CopyString(name));
+		}
+	}
+
+	struct ILFixture
+	{
+		const char* name;
+		bool optimize;
+	};
+
+	class ILOptimizationTest : public ::testing::TestWithParam<ILFixture>
 	{
 	};
 
 	TEST_P(ILOptimizationTest, EmitsExpectedIL)
 	{
-		auto path = fs::path(HXSL_TEST_FIXTURE_DIR) / "il_optimization_tests" / GetParam();
+		auto path = fs::path(HXSL_TEST_FIXTURE_DIR) / "il_optimization_tests" / GetParam().name;
 		auto fixture = ParseTestFile(path.string());
 		ASSERT_FALSE(fixture.content.empty()) << path;
 
@@ -55,6 +76,7 @@ namespace
 			std::ostringstream diagnostics;
 			ScopedCompilerOutput output(trace, diagnostics);
 			OptionCollection options;
+			options.Set<Backend::OptimizerDisable>(!GetParam().optimize);
 			Compiler compiler(options);
 			compiler.SetEntryPoint("main");
 			ASSERT_TRUE(compiler.Compile({ sourcePath }, assemblyPath)) << diagnostics.str();
@@ -67,6 +89,7 @@ namespace
 			auto code = entryPoint->GetCodeBlob();
 			ASSERT_NE(code, nullptr);
 
+			NameDecodedOperators(*code);
 			std::ostringstream listing;
 			code->Print(listing);
 			EXPECT_EQ(NormalizeIL(listing.str()), NormalizeIL(test.expected));
@@ -77,6 +100,13 @@ namespace
 	(
 		OptimizationPasses,
 		ILOptimizationTest,
-		::testing::Values("rpo_merger.txt", "constant_folding.txt", "dead_code_elimination.txt", "algebraic_simplification.txt")
+		::testing::Values(
+			ILFixture{ "unoptimized_arithmetic.txt", false },
+			ILFixture{ "unoptimized_custom_operators.txt", false },
+			ILFixture{ "rpo_merger.txt", true },
+			ILFixture{ "constant_folding.txt", true },
+			ILFixture{ "dead_code_elimination.txt", true },
+			ILFixture{ "algebraic_simplification.txt", true }
+		)
 	);
 }

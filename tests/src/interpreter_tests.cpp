@@ -9,7 +9,7 @@
 
 namespace
 {
-	void CheckInterpreterFixture(const char* name)
+	void CheckInterpreterFixture(const char* name, bool optimize)
 	{
 		auto path = fs::path(HXSL_TEST_FIXTURE_DIR) / "interpreter_tests" / name;
 		auto fixture = ParseTestFile(path.string());
@@ -33,6 +33,7 @@ namespace
 			ScopedCompilerOutput output(trace, diagnostics);
 			OptionCollection options;
 			options.Set<Backend::InlinerInlineExtern>(false);
+			options.Set<Backend::OptimizerDisable>(!optimize);
 			Compiler compiler(options);
 			compiler.SetEntryPoint("main");
 			ASSERT_TRUE(compiler.Compile({ sourcePath }, assemblyPath)) << diagnostics.str();
@@ -44,38 +45,65 @@ namespace
 			{
 				SCOPED_TRACE(run);
 				std::istringstream row(run);
-				std::string argument;
-				std::string expected;
-				ASSERT_TRUE(row >> argument >> expected);
+				std::vector<std::string> tokens{ std::istream_iterator<std::string>(row), {} };
+				ASSERT_FALSE(tokens.empty());
+				std::vector<std::string_view> arguments(tokens.begin(), tokens.end() - 1);
 				Backend::InterpretationLimits limits{ 10000, 128 };
-				auto result = Backend::ExecuteEntryPoint(*assembly, { argument }, &limits);
-				EXPECT_EQ(result.ToString(), expected);
+				auto result = Backend::ExecuteEntryPoint(*assembly, arguments, &limits);
+				EXPECT_EQ(result.ToString(), tokens.back());
 			}
 		}
 	}
 
-	TEST(InterpreterTest, ExecutesBothBranches)
+	class InterpreterTest : public ::testing::TestWithParam<bool>
 	{
-		CheckInterpreterFixture("branch.txt");
+	};
+
+	TEST_P(InterpreterTest, ExecutesBothBranches)
+	{
+		CheckInterpreterFixture("branch.txt", GetParam());
 	}
 
-	TEST(InterpreterTest, ExecutesRecursiveShaderCall)
+	TEST_P(InterpreterTest, ExecutesRecursiveShaderCall)
 	{
-		CheckInterpreterFixture("call.txt");
+		CheckInterpreterFixture("call.txt", GetParam());
 	}
 
-	TEST(InterpreterTest, ExecutesSwitchAndUpdates)
+	TEST_P(InterpreterTest, ExecutesSwitchAndUpdates)
 	{
-		CheckInterpreterFixture("switch_and_updates.txt");
+		CheckInterpreterFixture("switch_and_updates.txt", GetParam());
 	}
 
-	TEST(InterpreterDeathTest, ExecutesSwitchInsideLoop)
+	TEST_P(InterpreterTest, ExecutesInlinedMixedReturns)
+	{
+		CheckInterpreterFixture("mixed_returns.txt", GetParam());
+	}
+
+	TEST(CustomOperatorTest, ExecutesInlinedCustomOperators)
+	{
+		CheckInterpreterFixture("custom_operators.txt", true);
+	}
+
+	// Custom casts currently crash before IL lowering.
+	TEST(CustomOperatorTest, DISABLED_ExecutesCustomCast)
+	{
+		CheckInterpreterFixture("custom_cast.txt", true);
+	}
+
+	class InterpreterDeathTest : public ::testing::TestWithParam<bool>
+	{
+	};
+
+	TEST_P(InterpreterDeathTest, ExecutesSwitchInsideLoop)
 	{
 		ASSERT_EXIT(
 			{
-				CheckInterpreterFixture("switch_loop.txt");
+				CheckInterpreterFixture("switch_loop.txt", GetParam());
 				std::exit(::testing::Test::HasFailure() ? EXIT_FAILURE : EXIT_SUCCESS);
 			},
 			::testing::ExitedWithCode(EXIT_SUCCESS), "");
 	}
+	INSTANTIATE_TEST_SUITE_P(OptimizationModes, InterpreterTest, ::testing::Values(false, true));
+	INSTANTIATE_TEST_SUITE_P(OptimizationModes, InterpreterDeathTest, ::testing::Values(false, true));
+
 }

@@ -178,6 +178,12 @@ namespace HXSL
 			static constexpr std::string_view Description = "Allow inlining functions from reference assemblies.";
 		};
 
-		using CompilerOptionRegistry = OptionRegistry<InlinerInlineExtern>;
+		static constexpr char OptimizerDisableKey[] = "Optimizer.Disable";
+		struct OptimizerDisable : OptionDescriptor<OptionType::Bool, OptimizerDisableKey>
+		{
+			static constexpr std::string_view Description = "Disable optimization passes.";
+		};
+
+		using CompilerOptionRegistry = OptionRegistry<InlinerInlineExtern, OptimizerDisable>;
 	}
 }

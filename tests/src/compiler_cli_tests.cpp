@@ -54,6 +54,11 @@ namespace
 		CheckCompilerCommand("--help", 0, "Inliner.InlineExtern=<true|false>");
 	}
 
+	TEST(CompilerCliTest, ListsOptimizationSwitch)
+	{
+		CheckCompilerCommand("--option Optimizer.Disable=true --help", 0, "Optimizer.Disable=<true|false>");
+	}
+
 	TEST(CompilerCliTest, RejectsUnknownOption)
 	{
 		CheckCompilerCommand("--option Inliner.InlineExtren=true", 2, "Unknown compiler option");

@@ -1,0 +1,113 @@
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator + int(Value left, Value right) { return 7; }
+    }
+
+    int main(Value x)
+    {
+        return x + x;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: Value = ldarg 0
+    %tmp0_0: int = call operator +, %var0_0: Value, %var0_0: Value
+    ret %tmp0_0: int
+}
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator - int(Value value) { return 8; }
+    }
+
+    int main(Value x)
+    {
+        return -x;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: Value = ldarg 0
+    %tmp0_0: int = call operator -, %var0_0: Value
+    ret %tmp0_0: int
+}
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator ++ int(Value value) { return 9; }
+    }
+
+    int main(Value x)
+    {
+        return ++x;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: Value = ldarg 0
+    %tmp0_0: int = call operator ++, %var0_0: Value
+    %var0_0: Value = mov %tmp0_0: int
+    ret %tmp0_0: int
+}
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator ++ int(Value value) { return 9; }
+    }
+
+    int main(Value x)
+    {
+        return x++;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: Value = ldarg 0
+    %tmp0_0: int = mov %var0_0: Value
+    %tmp0_1: Value = call operator ++, %tmp0_0: int
+    %var0_0: Value = mov %tmp0_1: Value
+    ret %tmp0_0: int
+}
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator + Value(Value left, Value right) { return right; }
+        operator - int(Value value) { return 8; }
+    }
+
+    int main(Value x)
+    {
+        x += x;
+        return -x;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: Value = ldarg 0
+    %tmp0_0: Value = mov %var0_0: Value
+    %tmp0_1: Value = call operator +, %tmp0_0: Value, %var0_0: Value
+    %var0_0: Value = mov %tmp0_1: Value
+    %tmp0_2: int = call operator -, %var0_0: Value
+    ret %tmp0_2: int
+}
