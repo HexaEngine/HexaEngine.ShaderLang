@@ -20,6 +20,10 @@ namespace HXSL
 			{
 				for (auto instr : discardList)
 				{
+					if (auto* call = dyn_cast<CallInstr>(instr))
+					{
+						std::erase(call->GetFunction()->funcId->callSites, call);
+					}
 					node.RemoveInstr(instr);
 				}
 				discardList.clear();

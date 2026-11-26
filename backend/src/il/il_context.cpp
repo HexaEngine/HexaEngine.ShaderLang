@@ -10,6 +10,18 @@ namespace HXSL
 			SetMetadata(blob.GetMetadata());
 			auto& cfg = GetCFG();
 			cfg.Build(blob.GetInstructions(), blob.GetJumpTable());
+			for (auto& block : cfg.GetNodes())
+			{
+				for (auto& instr : *block)
+				{
+					if (auto* call = dyn_cast<CallInstr>(&instr))
+					{
+						auto* target = call->GetFunction();
+						target->funcId = metadata.RegFunc(target->funcId->func);
+						target->funcId->callSites.push_back(call);
+					}
+				}
+			}
 		}
 	}
 }

@@ -159,6 +159,12 @@ namespace HXSL
 				}
 			}
 
+			if (auto* call = dyn_cast<CallInstr>(clonedInstr))
+			{
+				auto* target = call->GetFunction();
+				target->funcId = caller->GetContext()->GetMetadata().RegFunc(target->funcId->func);
+				target->funcId->callSites.push_back(call);
+			}
 			block->InsertInstr(insertTarget, clonedInstr);
 		}
 
@@ -198,10 +204,10 @@ namespace HXSL
 			{
 				auto targetBlockId = ctx.blockMap[ILLabel(calleeBlock->GetId())];
 				auto targetBlock = callerCFG.GetNode(targetBlockId.value).get();
-				auto insertTarget = targetBlock->end();
+				auto targetPosition = ctx.multiBlockMode ? targetBlock->end() : insertTarget;
 				for (auto& instr : *calleeBlock)
 				{
-					ctx.CloneInstruction(instr, targetBlock, insertTarget);
+					ctx.CloneInstruction(instr, targetBlock, targetPosition);
 				}
 			}
 			if (ctx.multiBlockMode && ctx.returnVars.size() > 0)
@@ -362,8 +368,10 @@ namespace HXSL
 					auto& metadata = caller->metadata;
 					if (caller->empty() || (caller->IsExtern() && !inlineExtern)) continue;
 
-					for (auto& call : metadata.functions)
+					auto calls = metadata.functions;
+					for (auto* call : calls)
 					{
+						if (call->callSites.empty()) continue;
 						auto* calleeLayout = call->func;
 						size_t calleeNode = callGraph.GetIndex(calleeLayout);
 						size_t calleeScc = nodes[calleeNode]->GetSCCIndex();
@@ -380,8 +388,13 @@ namespace HXSL
 							continue;
 						}
 
-						InlineAtAllSites(callerLayout, calleeLayout, call->callSites);
-						caller->metadata.RemoveFunc(call);
+						std::vector<CallInstr*> sites;
+						sites.swap(call->callSites);
+						InlineAtAllSites(callerLayout, calleeLayout, sites);
+						if (call->callSites.empty())
+						{
+							metadata.RemoveFunc(call);
+						}
 
 #if HXSL_DEBUG
 						std::cout << "Inliner:" << std::endl;

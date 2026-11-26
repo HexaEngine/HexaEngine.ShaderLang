@@ -128,6 +128,14 @@ namespace HXSL
 
 				return TypeFacade::ReadValue(it->second);
 			}
+
+			void Set(StringSpan key, OptionValue value)
+			{
+				auto keyPooled = pool.add(key);
+				auto it = map.insert({ keyPooled,{} });
+				it.first->second = value;
+			}
+
 		};
 
 		static constexpr char InlinerAggressiveInlineKey[] = "Inliner.AggressiveInline";
