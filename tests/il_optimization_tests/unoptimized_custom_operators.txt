@@ -111,3 +111,24 @@ loc_0:
     %tmp0_2: int = call operator -, %var0_0: Value
     ret %tmp0_2: int
 }
+#case
+#in
+namespace Test
+{
+    struct Value
+    {
+        operator int(Value value) { return 9; }
+    }
+
+    int main(Value x)
+    {
+        return (int)x;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: Value = ldarg 0
+    %tmp0_0: int = call operator cast, %var0_0: Value
+    ret %tmp0_0: int
+}

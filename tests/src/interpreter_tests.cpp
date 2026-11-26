@@ -84,8 +84,7 @@ namespace
 		CheckInterpreterFixture("custom_operators.txt", true);
 	}
 
-	// Custom casts currently crash before IL lowering.
-	TEST(CustomOperatorTest, DISABLED_ExecutesCustomCast)
+	TEST(CustomOperatorTest, ExecutesCustomCast)
 	{
 		CheckInterpreterFixture("custom_cast.txt", true);
 	}

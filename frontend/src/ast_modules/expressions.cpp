@@ -44,7 +44,7 @@ namespace HXSL
 	{
 		auto* context = ASTContext::GetCurrentContext();
 		auto* sym = operatorSymbol ? operatorSymbol : MakeOperatorSymbol();
-		return context->Alloc<CastExpression>(sizeof(CastExpression), span, operatorSymbol, typeSymbol, operand);
+		return context->Alloc<CastExpression>(sizeof(CastExpression), span, sym, typeSymbol, operand);
 	}
 
 	StringSpan CastExpression::BuildOverloadSignatureCast(const SymbolDef* targetType, const SymbolDef* sourceType)

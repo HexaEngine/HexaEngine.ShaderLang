@@ -35,7 +35,8 @@ namespace
 			if (!op || !op->GetName().empty()) continue;
 
 			// Operator records store the operator enum without the display name.
-			auto name = "operator " + ToString(op->GetOperator());
+			auto operation = op->GetOperator();
+			auto name = operation == Operator_Cast ? "operator cast" : "operator " + ToString(operation);
 			op->SetName(metadata.allocator.CopyString(name));
 		}
 	}
