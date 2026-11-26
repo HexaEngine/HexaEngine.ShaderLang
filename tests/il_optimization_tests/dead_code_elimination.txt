@@ -1,0 +1,12 @@
+#case
+#in
+namespace Test
+{
+    int main(int x) { int unused = x * 7; return x; }
+}
+#il
+{
+loc_0:
+    %var0_0: int = ldarg 0
+    ret %var0_0: int
+}

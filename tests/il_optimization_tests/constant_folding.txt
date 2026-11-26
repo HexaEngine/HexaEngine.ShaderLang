@@ -1,0 +1,11 @@
+#case
+#in
+namespace Test
+{
+    int main() { return (3 + 4) * 5; }
+}
+#il
+{
+loc_0:
+    ret 35
+}

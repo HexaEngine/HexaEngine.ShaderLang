@@ -9,8 +9,6 @@
 
 namespace
 {
-	namespace fs = std::filesystem;
-
 	std::string NormalizeIL(const std::string& il)
 	{
 		std::istringstream input(il);
@@ -38,7 +36,7 @@ namespace
 		ASSERT_FALSE(fixture.content.empty()) << path;
 
 		ILTestFiles files;
-		ASSERT_TRUE(fs::create_directory(files.directory)) << files.directory;
+		ASSERT_TRUE(files.created) << files.directory;
 		const auto& directory = files.directory;
 		auto sourcePath = (directory / "input.txt").string();
 		auto assemblyPath = (directory / "output.hlib").string();
@@ -79,6 +77,6 @@ namespace
 	(
 		OptimizationPasses,
 		ILOptimizationTest,
-		::testing::Values("rpo_merger.txt")
+		::testing::Values("rpo_merger.txt", "constant_folding.txt", "dead_code_elimination.txt", "algebraic_simplification.txt")
 	);
 }
