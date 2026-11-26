@@ -140,7 +140,7 @@ namespace HXSL
 				if (visited)
 				{
 					domOut[v] = time++;
-				}
+				} 
 				else
 				{
 					domIn[v] = time++;

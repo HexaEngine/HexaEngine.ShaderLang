@@ -58,13 +58,14 @@ We welcome contributions! If you would like to help improve HXSL, feel free to o
 
 - **Fork the repository**.
 - **Clone your fork** locally:
-    ```bash
-    git clone https://github.com/HexaEngine/HexaEngine.ShaderLang.git
-    ```
+
+  ```bash
+  git clone https://github.com/HexaEngine/HexaEngine.ShaderLang.git
+  ```
 - **Create a new branch** for your feature or bug fix.
 - **Commit your changes** and push them to your fork.
 - **Open a pull request** to propose your changes.
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](https://github.com/HexaEngine/HexaEngine.ShaderLang/blob/master/LICENSE.txt) file for more details.
+T<paragraph></paragraph>his project is licensed under the MIT License. See the [LICENSE](https://github.com/HexaEngine/HexaEngine.ShaderLang/blob/master/LICENSE.txt) file for more details.

@@ -6,12 +6,18 @@
 #include <crtdbg.h>
 #include <core/options.hpp>
 
+#include <utils/sha256.hpp>
+
 using namespace HXSL;
 using namespace HXSL::Backend;
 
 int main()
 {
 	OptionCollection options;
+
+	SHA256Hash hash;
+	auto text = "Test";
+	SHA256(hash, reinterpret_cast<const uint8_t*>(text), sizeof(char) * 4);
 
 	SetLocale("en_US");
 

@@ -1,7 +1,6 @@
-#include "core/module_reader.hpp"
-#include "il/assembly_resolver.hpp"
-#include "il_interpreter.hpp"
+#include <il/assembly_resolver.hpp>
 #include <il/assembly_loader.hpp>
+#include "il_interpreter.hpp"
 
 using namespace HXSL;
 using namespace HXSL::Backend;

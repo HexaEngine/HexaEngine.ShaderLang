@@ -291,6 +291,11 @@ namespace HXSL
 				HXSL_ASSERT(false, "Unsupported instruction type for encoding.");
 				break;
 			}
+
+			if (this->options.writeDebugInfo)
+			{
+				auto span = instr.GetLocation();
+			}
 		}
 
 		ILOpCode ILReader::DecodeOpCode()

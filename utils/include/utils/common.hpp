@@ -13,7 +13,7 @@ namespace HEXA_UTILS_NAMESPACE
 #define HEXA_UTILS_ASSERT(expr, message) \
     do { \
         bool _result = (expr);  \
-        if (!_result && UtilsEnableAsserts) { \
+        if (!_result && ::HEXA_UTILS_NAMESPACE::UtilsEnableAsserts) { \
             fprintf(stderr, "ASSERTION FAILED: %s\n", message); \
             assert(false && message); \
         } \
