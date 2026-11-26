@@ -102,10 +102,10 @@ namespace HXSL
 			auto endIfId = MakeJumpLocation();
 
 			MappingStart();
-			TraverseExpression(condition);
+			auto conditionVar = TraverseExpression(condition);
 			MappingEnd(condition->GetSpan());
 
-			AddInstrNO<JumpInstr>(OpCode_JumpZero, endIfId);
+			AddInstrNO<JumpInstr>(OpCode_JumpZero, endIfId, conditionVar);
 
 			PushFrame(ILFrame(ifStatement, endIfId));
 			PushFrame(ILFrame(ifStatement->GetBody(), 0));
@@ -121,10 +121,10 @@ namespace HXSL
 			auto whileEndId = MakeJumpLocation();
 
 			MappingStart();
-			TraverseExpression(condition);
+			auto conditionVar = TraverseExpression(condition);
 			MappingEnd(condition->GetSpan());
 
-			AddInstrNO<JumpInstr>(OpCode_JumpZero, whileEndId);
+			AddInstrNO<JumpInstr>(OpCode_JumpZero, whileEndId, conditionVar);
 
 			PushFrame(ILFrame(whileStatement, whileBeginId, whileEndId));
 			PushFrame(ILFrame(whileStatement->GetBody(), 0));
@@ -158,10 +158,10 @@ namespace HXSL
 			auto forEndId = MakeJumpLocation();
 
 			MappingStart();
-			TraverseExpression(condition);
+			auto conditionVar = TraverseExpression(condition);
 			MappingEnd(condition->GetSpan());
 
-			AddInstrNO<JumpInstr>(OpCode_JumpZero, forEndId);
+			AddInstrNO<JumpInstr>(OpCode_JumpZero, forEndId, conditionVar);
 
 			PushFrame(ILFrame(forStatement, forBeginId, forIncId, forEndId));
 			PushFrame(ILFrame(forStatement->GetBody(), 0));
@@ -298,11 +298,11 @@ namespace HXSL
 					auto condition = elseIfStatement->GetCondition();
 
 					MappingStart();
-					TraverseExpression(condition);
+					auto conditionVar = TraverseExpression(condition);
 					MappingEnd(condition->GetSpan());
 
 					frame.nextLocation = MakeJumpLocation();
-					AddInstrNO<JumpInstr>(OpCode_JumpZero, frame.nextLocation);
+					AddInstrNO<JumpInstr>(OpCode_JumpZero, frame.nextLocation, conditionVar);
 
 					frame.state++;
 					PushFrame(currentFrame);
@@ -348,9 +348,9 @@ namespace HXSL
 				auto& frame = currentFrame.doWhileFrame;
 				SetLocation(frame.condLocation);
 				MappingStart();
-				TraverseExpression(frame.statement->GetCondition());
+				auto conditionVar = TraverseExpression(frame.statement->GetCondition());
 				MappingEnd(frame.statement->GetCondition()->GetSpan());
-				AddInstrNO<JumpInstr>(OpCode_JumpNotZero, frame.startLocation);
+				AddInstrNO<JumpInstr>(OpCode_JumpNotZero, frame.startLocation, conditionVar);
 				SetLocation(frame.endLocation);
 				PopLoop();
 			}

@@ -73,7 +73,7 @@ namespace HXSL
 			BasicBlock* header = loop->GetHeader();
 			BasicBlock* preHeader = loop->GetPreHeader();
 
-			if (!preHeader || header->NumPredecessors() != 2)
+			if (!preHeader || header->NumPredecessors() != 2 || header->GetInstructions().empty())
 			{
 				return analysis;
 			}
@@ -123,10 +123,17 @@ namespace HXSL
 				return analysis;
 			}
 
+			auto* jump = dyn_cast<JumpInstr>(&header->GetInstructions().back());
+			auto* condition = jump ? dyn_cast<Variable>(jump->GetCondition()) : nullptr;
+			if (!condition)
+			{
+				return analysis;
+			}
+
 			BinaryInstr* compareInstr = nullptr;
 			for (auto& instr : *header)
 			{
-				if (auto binOp = dyn_cast<BinaryInstr>(&instr))
+				if (auto binOp = dyn_cast<BinaryInstr>(&instr); binOp && binOp->GetResult() == condition->varId)
 				{
 					auto opcode = binOp->GetOpCode();
 					if (opcode == OpCode_LessThan || opcode == OpCode_LessThanOrEqual ||

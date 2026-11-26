@@ -197,6 +197,11 @@ namespace HXSL
 				auto jumpInstr = cast<JumpInstr>(&instr);
 				auto label = jumpInstr->GetLabel();
 				EncodeOperand(label);
+				if (auto* condition = jumpInstr->GetCondition())
+				{
+					Write(GetOperandKind(condition));
+					EncodeOperand(condition);
+				}
 			}
 			break;
 			case Value::BinaryInstrVal:
@@ -417,6 +422,11 @@ namespace HXSL
 			else if (IsJump(opcode))
 			{
 				auto label = cast<Label>(DecodeOperand(OpKind::Label));
+				if (opcode != OpCode_Jump)
+				{
+					auto* condition = DecodeOperand(static_cast<OpKind>(ReadByte()));
+					return alloc.Alloc<JumpInstr>(alloc, opcode, label, condition);
+				}
 				return alloc.Alloc<JumpInstr>(alloc, opcode, label);
 			}
 			else if (IsBinary(opcode))

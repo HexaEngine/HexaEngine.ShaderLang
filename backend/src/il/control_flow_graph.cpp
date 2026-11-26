@@ -92,7 +92,10 @@ namespace HXSL
 					auto targetNode = instrToNode[target];
 					label->label = ILLabel(targetNode);
 					Link(node.id, targetNode);
-					Link(node.id, node.id + 1);
+					if (targetNode != node.id + 1)
+					{
+						Link(node.id, node.id + 1);
+					}
 					break;
 				}
 				default:
@@ -157,28 +160,33 @@ namespace HXSL
 		{
 			auto& block = *nodes[targetBlock];
 
-			for (auto& instr : block)
+			const auto slot = block.GetPredecessorIndex(removedPred);
+			if (slot == static_cast<size_t>(-1)) return;
+
+			for (auto it = block.begin(); it != block.end();)
 			{
-				auto phi = dyn_cast<PhiInstr>(&instr);
+				auto* phi = dyn_cast<PhiInstr>(&*it++);
 				if (!phi) break;
 
-				auto& phiInputs = phi->GetOperands();
-
-				if (removedPred >= phiInputs.size())
-					continue;
-
-				if (phiInputs.size() == 1)
+				auto& inputs = phi->GetOperands();
+				if (inputs.size() == 2)
 				{
-					block.ReplaceInstrO<MoveInstr>(&instr, phi->GetResult(), phiInputs[0]);
+					std::erase(metadata.phiNodes, phi);
+					block.ReplaceInstrO<MoveInstr>(phi, phi->GetResult(), inputs[1 - slot]);
+				}
+				else if (inputs.size() > 2)
+				{
+					std::move(inputs.begin() + slot + 1, inputs.end(), inputs.begin() + slot);
+					inputs.resize(inputs.size() - 1);
 				}
 			}
 		}
 
 		void ControlFlowGraph::Unlink(size_t from, size_t to)
 		{
+			UpdatePhiInputs(from, to);
 			nodes[from]->RemoveSuccessor(to);
 			nodes[to]->RemovePredecessor(from);
-			UpdatePhiInputs(from, to);
 		}
 
 		void ControlFlowGraph::RemoveNode(size_t index)
@@ -208,12 +216,13 @@ namespace HXSL
 
 			for (auto pred : swapped.predecessors)
 			{
-				for (auto& s : nodes[pred]->successors)
+				auto& predecessor = *nodes[pred == last ? index : pred];
+				for (auto& s : predecessor.successors)
 				{
 					if (s == last)
 					{
 						s = index;
-						for (auto& instr : nodes[pred]->instructions)
+						for (auto& instr : predecessor.instructions)
 						{
 							if (auto jump = dyn_cast<JumpInstr>(&instr))
 							{
@@ -230,7 +239,7 @@ namespace HXSL
 
 			for (auto succs : swapped.successors)
 			{
-				for (auto& p : nodes[succs]->predecessors)
+				for (auto& p : nodes[succs == last ? index : succs]->predecessors)
 				{
 					if (p == last) p = index;
 				}

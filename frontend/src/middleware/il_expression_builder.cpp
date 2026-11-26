@@ -458,7 +458,7 @@ namespace HXSL
 				if (currentFrame.state == 1)
 				{
 					currentFrame.label = MakeJumpLocation();
-					AddInstrNO<JumpInstr>(OpCode_JumpZero, currentFrame.label);
+					AddInstrNO<JumpInstr>(OpCode_JumpZero, currentFrame.label, currentFrame.leftRegister);
 
 					currentFrame.state++;
 					PushCurrent();
@@ -483,8 +483,10 @@ namespace HXSL
 				else
 				{
 					currentFrame.state++;
+					auto* condition = ternary->GetCondition();
+					currentFrame.leftRegister = context->MakeVariable(MakeTemp(condition->GetInferredType()));
 					PushCurrent();
-					PushFrame({ ternary->GetCondition(), currentFrame.outRegister });
+					PushFrame({ condition, currentFrame.leftRegister->varId });
 				}
 			}
 			break;

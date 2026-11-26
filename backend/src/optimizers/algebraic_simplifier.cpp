@@ -36,6 +36,65 @@ namespace HXSL
         }
 
 
+    OptimizerPassResult AlgebraicSimplifier::Run()
+    {
+        changed = false;
+        prunedBranch = false;
+        Traverse();
+        if (prunedBranch)
+        {
+            RemoveUnreachableBlocks();
+            cfg.RebuildDomTree();
+        }
+        return changed ? OptimizerPassResult_Rerun : OptimizerPassResult_None;
+    }
+
+    void AlgebraicSimplifier::RemoveUnreachableBlocks()
+    {
+        std::vector<bool> reachable(cfg.size(), false);
+        std::vector<size_t> pending{ 0 };
+        reachable[0] = true;
+        while (!pending.empty())
+        {
+            auto id = pending.back();
+            pending.pop_back();
+            for (auto successor : cfg.GetNode(id)->GetSuccessors())
+            {
+                if (reachable[successor]) continue;
+                reachable[successor] = true;
+                pending.push_back(successor);
+            }
+        }
+
+        for (size_t id = 0; id < reachable.size(); ++id)
+        {
+            if (reachable[id]) continue;
+            auto& block = *cfg.GetNode(id);
+            while (!block.IsSuccessorsEmpty())
+            {
+                cfg.Unlink(id, block.GetSuccessors().back());
+            }
+        }
+
+        // Remove in descending order since RemoveNode moves the last block into the gap.
+        for (size_t id = reachable.size(); id-- > 0;)
+        {
+            if (reachable[id]) continue;
+            for (auto& instr : *cfg.GetNode(id))
+            {
+                if (auto* phi = dyn_cast<PhiInstr>(&instr))
+                {
+                    std::erase(metadata.phiNodes, phi);
+                }
+                if (auto* call = dyn_cast<CallInstr>(&instr))
+                {
+                    std::erase(call->GetFunction()->funcId->callSites, call);
+                }
+            }
+            cfg.RemoveNode(id);
+        }
+    }
+
     void AlgebraicSimplifier::Visit(size_t index, BasicBlock& node, EmptyCFGContext& ctx)
     {
         for (auto& instr : node)
@@ -164,6 +223,33 @@ namespace HXSL
                     }
                 }
                 break;
+                case OpCode_JumpZero:
+                case OpCode_JumpNotZero:
+                {
+                    auto& jump = *cast<JumpInstr>(&instr);
+                    auto* condition = dyn_cast<Constant>(jump.GetCondition());
+                    if (!condition) break;
+
+                    auto target = jump.GetLabel()->label.value;
+                    const auto& successors = node.GetSuccessors();
+                    auto targetEdge = std::find(successors.begin(), successors.end(), target);
+                    if (targetEdge == successors.end() || successors.size() > 2) break;
+
+                    auto surviving = target;
+                    if (successors.size() == 2)
+                    {
+                        auto fallthrough = successors[0] == target ? successors[1] : successors[0];
+                        bool taken = condition->imm().ToBool() == jump.IsOp(OpCode_JumpNotZero);
+                        surviving = taken ? target : fallthrough;
+                        cfg.Unlink(index, taken ? fallthrough : target);
+                    }
+
+                    node.ReplaceInstrNO<JumpInstr>(&jump, OpCode_Jump, ILLabel(surviving));
+                    node.SetType(ControlFlowType_Unconditional);
+                    changed = true;
+                    prunedBranch = true;
+                    return;
+                }
                 case OpCode_AndAnd:
                 {
                     auto& in = *cast<BinaryInstr>(&instr);
@@ -175,64 +261,7 @@ namespace HXSL
                     }
                     else
                     {
-                        changed = true;
-
-                        bool condition = false;
-                        if (instr.GetNext())
-                        {
-                            auto jumpInstr = dyn_cast<JumpInstr>(instr.GetNext());
-                            if (jumpInstr && jumpInstr->GetOpCode() == OpCode_Jump)
-                            {
-                                auto& jump = *jumpInstr;
-                                bool isTrueBranch = jump.GetOpCode() == OpCode_JumpNotZero;
-                                bool willJump = (isTrueBranch && condition) || (!isTrueBranch && !condition);
-                                auto& target = jump.GetLabel()->label.value;
-
-                                if (willJump)
-                                {
-                                    auto& successors = node.GetSuccessors();
-                                    for (size_t i = 0; i < successors.size(); i++)
-                                    {
-                                        auto succs = successors[i];
-                                        if (succs != target)
-                                        {
-                                            cfg.Unlink(index, succs);
-                                            i--;
-
-                                            auto& succsNode = *cfg.GetNode(succs);
-                                            if (succsNode.IsPredecessorsEmpty())
-                                            {
-                                                cfg.RemoveNode(succs);
-                                            }
-                                        }
-                                    }
-
-                                    node.SetType(ControlFlowType_Normal);
-                                    node.InstructionsTrimEnd(&instr);
-
-                                    auto& targetNode = *cfg.GetNode(target);
-                                    if (targetNode.NumPredecessors() == 1 && targetNode.GetPredecessors()[0] == index)
-                                    {
-                                        cfg.MergeNodes(index, target);
-                                    }
-                                }
-                                else
-                                {
-                                    cfg.Unlink(index, target);
-                                    auto& succsNode = *cfg.GetNode(target);
-                                    if (succsNode.IsPredecessorsEmpty())
-                                    {
-                                        cfg.RemoveNode(target);
-                                    }
-
-                                    node.SetType(ControlFlowType_Normal);
-                                    node.InstructionsTrimEnd(&instr);
-                                }
-
-                                cfg.RebuildDomTree();
-                                return;
-                            }
-                        }
+                        ConvertMoveZero(context, in); changed = true;
                     }
                 }
                 break;

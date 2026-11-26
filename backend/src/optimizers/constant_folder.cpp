@@ -5,11 +5,6 @@ namespace HXSL
 {
 	namespace Backend
 	{
-		static bool IsJumpCondition(Instruction& instruction)
-		{
-			return isa<JumpInstr>(instruction.GetNext());
-		}
-
 		void ConstantFolder::TryFoldOperand(Operand*& op)
 		{
 			if (auto var = dyn_cast<Variable>(op))
@@ -78,10 +73,6 @@ namespace HXSL
 					if (auto immL = dyn_cast<Constant>(in.GetOperand()))
 					{
 						Number imm = FoldImm(immL->imm(), {}, in.GetOpCode());
-						if (IsJumpCondition(instr))
-						{
-							break;
-						}
 						constants.insert({ in.GetResult(), imm });
 					}
 				}
@@ -104,10 +95,6 @@ namespace HXSL
 					Number imm;
 					if (TryFold(instr, imm))
 					{
-						if (IsJumpCondition(instr))
-						{
-							break;
-						}
 						constants.insert({ res->GetResult(), imm });
 						node.ReplaceInstrO<MoveInstr>(&instr, res->GetResult(), context->MakeConstant(imm));
 					}

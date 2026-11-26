@@ -30,7 +30,7 @@ namespace HXSL
 
 			OpCode_Return,			// ret <src/imm/void>
 
-			OpCode_LoadParam = OpCode_Return + 2,		// <dst> ldarg <param_id>
+			OpCode_LoadParam,		// <dst> ldarg <param_id>
 
 			OpCode_StoreRefParam,	// <param_id> strefarg <src>
 			OpCode_LoadRefParam,	// <dst> ldrefarg <param_id>
@@ -38,8 +38,8 @@ namespace HXSL
 			OpCode_Call,			// <dst> call <func_id> <args...>
 
 			OpCode_Jump,			// jmp <label>
-			OpCode_JumpZero,		// jz <label>
-			OpCode_JumpNotZero,		// jnz <label>
+			OpCode_JumpZero,		// jz <label>, <condition>
+			OpCode_JumpNotZero,		// jnz <label>, <condition>
 
 			OpCode_Cast,			// <dst> cast <src/imm>
 
@@ -360,7 +360,13 @@ namespace HXSL
 				operands.assign(target);
 			}
 
+			JumpInstr(BumpAllocator& alloc, ILOpCode opcode, Label* target, Operand* condition) : Instruction(alloc, ID, opcode)
+			{
+				operands.assign(target, condition);
+			}
+
 			Label* GetLabel() const { return cast<Label>(operands[0]); }
+			Operand* GetCondition() const { return operands.size() > 1 ? operands[1] : nullptr; }
 		};
 
 		class BinaryInstr : public ResultInstr

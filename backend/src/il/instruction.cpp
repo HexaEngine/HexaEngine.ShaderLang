@@ -165,7 +165,14 @@ namespace HXSL
 			{
 				auto jumpInstr = cast<JumpInstr>(this);
 				auto label = cast<Label>(CloneOperand(alloc, jumpInstr->GetLabel()));
-				cloned = alloc.Alloc<JumpInstr>(alloc, opcode, label);
+				if (auto* condition = jumpInstr->GetCondition())
+				{
+					cloned = alloc.Alloc<JumpInstr>(alloc, opcode, label, CloneOperand(alloc, condition));
+				}
+				else
+				{
+					cloned = alloc.Alloc<JumpInstr>(alloc, opcode, label);
+				}
 				break;
 			}
 			case Value::BinaryInstrVal:

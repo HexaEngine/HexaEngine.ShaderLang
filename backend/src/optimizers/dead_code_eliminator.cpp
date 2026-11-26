@@ -32,22 +32,10 @@ namespace HXSL
 
 		void DeadCodeEliminator::VisitClose(size_t index, BasicBlock& node, EmptyCFGContext& context)
 		{
-			bool protectedInstr = false;
 			for (auto it = node.rbegin(); it != node.rend(); ++it)
 			{
 				auto& instr = *it;
-				auto opcode = instr.GetOpCode();
-				protectedInstr |= opcode == OpCode_Store;
-
-				ProcessInstr(instr, protectedInstr);
-				if (opcode == OpCode_JumpZero || opcode == OpCode_JumpNotZero)
-				{
-					protectedInstr = true;
-				}
-				else
-				{
-					protectedInstr = false;
-				}
+				ProcessInstr(instr, instr.IsOp(OpCode_Store));
 			}
 
 			DiscardMarkedInstructs(node);
