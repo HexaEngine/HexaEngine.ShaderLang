@@ -99,6 +99,10 @@ namespace HXSL
 							HXSL_ASSERT(it != varMap.end(), "Variable is not mapped! This should never happen.");
 							var->varId = it->second;
 						}
+						else
+						{
+							dstMetadata.RemapTypeOperand(operand);
+						}
 					}
 
 					container.append_move(clonedInstr);

@@ -99,6 +99,15 @@ namespace
 		{
 			if (!instruction.IsOp(fixture.opcode)) continue;
 			found = true;
+			if (fixture.opcode == Backend::OpCode_OffsetAddress)
+			{
+				auto* access = Backend::dyn_cast<Backend::FieldAccess>(instruction.GetOperands()[1]);
+				ASSERT_NE(access, nullptr);
+				ASSERT_NE(access->field.typeId, nullptr);
+				EXPECT_EQ(code->GetMetadata().GetTypeName(access->field.typeId).str(), "Value");
+				EXPECT_EQ(code->GetMetadata().GetFieldName(access->field).str(), "field");
+				continue;
+			}
 			break;
 		}
 		EXPECT_TRUE(found) << path;

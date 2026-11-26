@@ -14,6 +14,10 @@ namespace HXSL
 			{
 				for (auto& instr : *block)
 				{
+					for (auto* operand : instr.GetOperands())
+					{
+						metadata.RemapTypeOperand(operand);
+					}
 					if (auto* call = dyn_cast<CallInstr>(&instr))
 					{
 						auto* target = call->GetFunction();

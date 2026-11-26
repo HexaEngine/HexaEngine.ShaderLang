@@ -176,7 +176,7 @@ namespace HXSL
 				}
 				for (auto& tempVar : other.tempVariables)
 				{
-					RegTempVar(tempVar.typeId);
+					CloneVar(tempVar.id, tempVar);
 				}
 				for (auto& funcCall : other.functions)
 				{
@@ -223,8 +223,7 @@ namespace HXSL
 
 			ILVariable& CloneVar(ILVarId varId, const ILVariable& var)
 			{
-				auto type = var.typeId;
-				auto newType = RegType(type->def);
+				auto type = RegType(var.typeId->def);
 
 				if (varId.temp())
 				{
@@ -233,6 +232,18 @@ namespace HXSL
 				else
 				{
 					return RegVar(type);
+				}
+			}
+
+			void RemapTypeOperand(Operand* operand)
+			{
+				if (auto type = dyn_cast<TypeValue>(operand))
+				{
+					type->typeId = RegType(type->typeId->def);
+				}
+				else if (auto field = dyn_cast<FieldAccess>(operand))
+				{
+					field->field.typeId = RegType(field->field.typeId->def);
 				}
 			}
 

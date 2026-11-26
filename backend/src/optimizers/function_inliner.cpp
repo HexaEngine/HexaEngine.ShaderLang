@@ -158,6 +158,10 @@ namespace HXSL
 					HXSL_ASSERT(it != blockMap.end(), "Block has no mapping, this should never happen while inlining.");
 					label->label = it->second;
 				}
+				else
+				{
+					caller->GetContext()->GetMetadata().RemapTypeOperand(op);
+				}
 			}
 
 			if (auto* call = dyn_cast<CallInstr>(clonedInstr))

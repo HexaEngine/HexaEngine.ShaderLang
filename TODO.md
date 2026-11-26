@@ -1,14 +1,6 @@
 # AST-to-IL TODOs
 
-Direct GoogleTest run: 47 passed, 8 failed. None of the eight failing cases reaches interpreter execution. The field-access case writes an assembly, but reloading it fails. The unoptimized ternary passes.
-
-## Field access round-trip
-
-Lowering emits alloca, offs, sta, and lda. Assembly reload fails with
-an out-of-range type index. CloneVar registers a destination type
-but retains the source type ID. Cloned type and field operands also
-retain their source metadata IDs.
-Test: LoweringNodes/ILLoweringDeathTest.CompilesAndReloads/MemberAccess
+Direct GoogleTest run: 48 passed, 7 failed. None of the seven failing cases reaches interpreter execution. The field-access round-trip and the unoptimized ternary pass.
 
 ## Swizzle
 
