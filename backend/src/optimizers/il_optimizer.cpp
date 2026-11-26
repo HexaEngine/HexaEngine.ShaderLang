@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "optimizers/il_optimizer.hpp"
 
 #include "ssa/ssa_builder.hpp"
@@ -47,7 +48,7 @@ namespace HXSL
 				ssaBuilder.Build();
 
 #if HXSL_DEBUG
-				std::cout << "Converted IL to SSA:" << std::endl;
+				ScopedCompilerOutput::Trace() << "Converted IL to SSA:" << std::endl;
 				cfg.Print();
 #endif
 
@@ -78,7 +79,7 @@ namespace HXSL
 				auto& loopTree = function->loopTree;
 				loopTree.Build();
 #if HXSL_DEBUG
-				std::cout << "Loop Tree:" << std::endl;
+				ScopedCompilerOutput::Trace() << "Loop Tree:" << std::endl;
 				loopTree.Print();
 #endif
 				LoopUnroller unroller = LoopUnroller(function);
@@ -86,7 +87,7 @@ namespace HXSL
 				if (result == OptimizerPassResult_Changed)
 				{
 #if HXSL_DEBUG
-					std::cout << "After Loop Unrolling:" << std::endl;
+					ScopedCompilerOutput::Trace() << "After Loop Unrolling:" << std::endl;
 					cfg.Print();
 #endif
 					Optimize(function);
@@ -104,7 +105,7 @@ namespace HXSL
 				reducer.Reduce();
 
 #if HXSL_DEBUG
-				std::cout << "Lowered SSA to IL:" << std::endl;
+				ScopedCompilerOutput::Trace() << "Lowered SSA to IL:" << std::endl;
 				cfg.Print();
 #endif
 				auto& alloc = module->GetAllocator();
@@ -113,9 +114,9 @@ namespace HXSL
 				ilBlob->FromContext(function);
 
 #if HXSL_DEBUG
-				std::cout << "Final IL:" << std::endl;
-				std::cout << functionLayout->ToString() << std::endl;
-				ilBlob->Print();
+				ScopedCompilerOutput::Trace() << "Final IL:" << std::endl;
+				ScopedCompilerOutput::Trace() << functionLayout->ToString() << std::endl;
+				ilBlob->Print(ScopedCompilerOutput::Trace());
 #endif
 				functionLayout->SetCodeBlob(ilBlob);
 			}
@@ -152,7 +153,7 @@ namespace HXSL
 					if (result == OptimizerPassResult_Rerun)
 					{
 #if HXSL_DEBUG
-						std::cout << "Pass: " << pass->GetName() << std::endl;
+						ScopedCompilerOutput::Trace() << "Pass: " << pass->GetName() << std::endl;
 						cfg.Print();
 #endif
 						changed = true;
@@ -161,7 +162,7 @@ namespace HXSL
 					else if (result == OptimizerPassResult_Changed)
 					{
 #if HXSL_DEBUG
-						std::cout << "Pass: " << pass->GetName() << std::endl;
+						ScopedCompilerOutput::Trace() << "Pass: " << pass->GetName() << std::endl;
 						cfg.Print();
 #endif
 						changed = true;

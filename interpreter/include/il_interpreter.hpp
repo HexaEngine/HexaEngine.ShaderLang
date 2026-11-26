@@ -7,6 +7,12 @@
 
 namespace HXSL::Backend
 {
+    struct InterpretationLimits
+    {
+        size_t remainingInstructions;
+        size_t maxCallDepth;
+    };
+
     class ILInterpreter
     {
         struct StackFrame
@@ -73,13 +79,26 @@ namespace HXSL::Backend
             return target;
         }
 
-        Number Run(const ILCodeBlob& blob, const std::vector<Number>& parameters, bool& discarded)
+        Number Run(const ILCodeBlob& blob, const std::vector<Number>& parameters, bool& discarded,
+                   InterpretationLimits* limits, size_t depth)
         {
+            if (limits && depth >= limits->maxCallDepth)
+            {
+                throw std::runtime_error("Interpreter call depth limit exceeded.");
+            }
             StackFrame frame(blob, parameters);
             const auto& instructions = blob.GetInstructions();
             auto* instr = instructions.empty() ? nullptr : &*instructions.begin();
             while (instr)
             {
+                if (limits)
+                {
+                    if (limits->remainingInstructions == 0)
+                    {
+                        throw std::runtime_error("Interpreter instruction limit exceeded.");
+                    }
+                    --limits->remainingInstructions;
+                }
                 const Instruction* next = instr->GetNext();
                 switch (instr->GetOpCode())
                 {
@@ -119,7 +138,7 @@ namespace HXSL::Backend
                     {
                         arguments.push_back(frame.Read(call.GetArgument(i)));
                     }
-                    auto result = Run(*body, arguments, discarded);
+                    auto result = Run(*body, arguments, discarded, limits, depth + 1);
                     if (discarded) return {};
                     if (call.GetResult() != INVALID_VARIABLE)
                     {
@@ -211,14 +230,15 @@ namespace HXSL::Backend
         }
 
     public:
-        Number Execute(const ILCodeBlob* blob, const std::vector<Number>& params = {})
+        Number Execute(const ILCodeBlob* blob, const std::vector<Number>& params = {},
+                       InterpretationLimits* limits = nullptr)
         {
             if (!blob)
             {
                 throw std::invalid_argument("No IL body to execute.");
             }
             bool discarded = false;
-            return Run(*blob, params, discarded);
+            return Run(*blob, params, discarded, limits, 0);
         }
     };
 }

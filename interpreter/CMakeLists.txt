@@ -5,9 +5,11 @@ project(HXSLInterpreter VERSION 1.0 LANGUAGES CXX)
 file(GLOB_RECURSE INTERPRETER_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
 add_executable(HXSLInterpreter ${INTERPRETER_SOURCES})
-target_include_directories(HXSLInterpreter PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-target_link_libraries(HXSLInterpreter CompilerStatic HXSLBackend)
+add_library(HXSLInterpreterCore INTERFACE)
+target_include_directories(HXSLInterpreterCore INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(HXSLInterpreterCore INTERFACE CompilerStatic)
+target_link_libraries(HXSLInterpreter PRIVATE HXSLInterpreterCore)
 
 
 

@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "hxls_compiler.hpp"
 
 #include <filesystem>
@@ -49,7 +50,7 @@ namespace HXSL
 
 			if (!fs)
 			{
-				std::cerr << "Could not open source file: " << file << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Could not open source file: " << file << std::endl;
 				return nullptr;
 			}
 
@@ -57,7 +58,7 @@ namespace HXSL
 
 			if (!source->PrepareInputStream())
 			{
-				std::cerr << "Could not read source file: " << file << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Could not read source file: " << file << std::endl;
 				return nullptr;
 			}
 
@@ -108,7 +109,7 @@ namespace HXSL
 		{
 			if (!resolver.Resolve(reference))
 			{
-				std::cerr << "Could not resolve reference: " << reference.name << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Could not resolve reference: " << reference.name << std::endl;
 				return false;
 			}
 		}
@@ -153,7 +154,7 @@ namespace HXSL
 			}
 			if (!entryPoint)
 			{
-				std::cerr << "Entry point not found: " << entryPointName << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Entry point not found: " << entryPointName << std::endl;
 				return false;
 			}
 		}
@@ -176,14 +177,14 @@ namespace HXSL
 		{
 			if (entryPoint && !entryPoint->GetCodeBlob())
 			{
-				std::cerr << "Entry point has no executable IL: " << entryPointName << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Entry point has no executable IL: " << entryPointName << std::endl;
 				return false;
 			}
 
 			auto outputStream = FileStream::OpenCreate(output.c_str());
 			if (outputStream == nullptr)
 			{
-				std::cerr << "Could not open output file: " << output << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Could not open output file: " << output << std::endl;
 				return false;
 			}
 

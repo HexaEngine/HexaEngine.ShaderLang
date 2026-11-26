@@ -1,9 +1,21 @@
-cmake_minimum_required(VERSION 3.10)
+find_package(OpenGL REQUIRED)
 
-project(HXSLGui VERSION 1.0)
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "Build GLFW documentation")
+add_subdirectory("${PROJECT_SOURCE_DIR}/external/glfw" "${PROJECT_BINARY_DIR}/external/glfw" EXCLUDE_FROM_ALL)
 
-add_executable(HXSLGui main.cpp)
+set(IMGUI_DIR "${PROJECT_SOURCE_DIR}/external/imgui")
+add_library(HXSLGuiImGui STATIC
+    "${IMGUI_DIR}/imgui.cpp"
+    "${IMGUI_DIR}/imgui_draw.cpp"
+    "${IMGUI_DIR}/imgui_tables.cpp"
+    "${IMGUI_DIR}/imgui_widgets.cpp"
+    "${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp"
+    "${IMGUI_DIR}/backends/imgui_impl_glfw.cpp"
+    "${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp"
+)
+target_include_directories(HXSLGuiImGui PUBLIC "${IMGUI_DIR}")
+target_link_libraries(HXSLGuiImGui PUBLIC glfw OpenGL::GL)
 
-target_link_libraries(HXSLGui CompilerStatic)
-
-add_dependencies(HXSLGui copy_example_files)
+add_executable(HXSLGui WIN32 main.cpp)
+target_link_libraries(HXSLGui PRIVATE HXSLInterpreterCore HXSLGuiImGui)
+target_compile_definitions(HXSLGui PRIVATE HXSL_GUI_EXAMPLE="${PROJECT_SOURCE_DIR}/compiler/example/inline_multiblock.txt")

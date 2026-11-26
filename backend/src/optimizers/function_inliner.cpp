@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "optimizers/function_inliner.hpp"
 #include "il/func_call_graph.hpp"
 #include "il/dag_graph.hpp"
@@ -397,7 +398,7 @@ namespace HXSL
 						}
 
 #if HXSL_DEBUG
-						std::cout << "Inliner:" << std::endl;
+						ScopedCompilerOutput::Trace() << "Inliner:" << std::endl;
 						caller->cfg.Print();
 #endif
 						dirtyFunctions.insert(callerLayout);

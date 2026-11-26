@@ -16,6 +16,7 @@ endif()
 
 
 option(BUILD_TESTS "Enable Unit tests for compiler" ON)
+option(BUILD_GUI "Build the compiler debugging GUI" ON)
 option(BUILD_SHARED "Build shared lib" OFF)
 option(BUILD_STATIC "Build static lib" ON)
 
@@ -74,7 +75,9 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/frontend)
 
 add_subdirectory(${PROJECT_SOURCE_DIR}/compiler)
 add_subdirectory(${PROJECT_SOURCE_DIR}/interpreter)
-add_subdirectory(${PROJECT_SOURCE_DIR}/gui)
+if(BUILD_GUI)
+    add_subdirectory(${PROJECT_SOURCE_DIR}/gui)
+endif()
 add_subdirectory(${PROJECT_SOURCE_DIR}/benchmark)
 
 if(BUILD_TESTS)

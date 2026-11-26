@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "semantic_analyzer.hpp"
 #include "sub_analyzer_registry.hpp"
 #include "symbols/symbol_table.hpp"
@@ -16,7 +17,7 @@ namespace HXSL
 			size += sizeof(*node);
 			std::string indentation(depth * 2, ' ');
 			auto& span = node->GetSpan();
-			std::cout << indentation << node->DebugName() << " (Line: " << span.line << " Column: " << span.column << ")" << std::endl;
+			ScopedCompilerOutput::Trace() << indentation << node->DebugName() << " (Line: " << span.line << " Column: " << span.column << ")" << std::endl;
 			return TraversalBehavior_Keep;
 		}
 	};

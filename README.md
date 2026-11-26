@@ -52,6 +52,34 @@ The compiler is structured into the following stages:
 
 Refer to the documentation or your specific use cases for syntax examples. (Being worked on)
 
+### Compiler Workbench
+
+Build the `HXSLGui` CMake target and launch the executable from the build's
+`gui` directory. The GUI uses the bundled Dear ImGui and GLFW submodules and
+requires OpenGL. For a command-line-only build, configure with `-DBUILD_GUI=OFF`.
+
+Choose **Load bundled example** or supply one source file path per line. To
+compile against other assemblies, enter their paths under **Reference
+assemblies**. Set the output path and, optionally, the entry point, then choose
+**Compile**. A successful compile replaces an existing output assembly.
+Relative paths are resolved from the application's working directory.
+
+Open **Source editor** and select a file from the source list to edit it.
+**Save** writes your changes to that file. Save the edits before compiling, or
+choose **Discard edits** to reload the version on disk. Loading the bundled
+example opens its source in the editor.
+
+**Diagnostics** shows compiler messages. **Assembly IL** shows the executable IL
+read back from the generated assembly and marks the entry point. **Compiler
+trace** shows intermediate compiler output, including optimizer pass dumps in
+Debug builds. Each tab displays numbered, color-coded lines with search and
+clipboard copying.
+
+Compile with an entry point, then open **Interpreter** to run that assembly.
+Enter space-separated scalar arguments and choose **Run**. For the bundled
+example, entering `5` returns `15`. The GUI limits each run to one million IL
+instructions and 128 call frames so runaway shaders stop with an error.
+
 ## Contributing
 
 We welcome contributions! If you would like to help improve HXSL, feel free to open an issue or submit a pull request. Here's how you can contribute:

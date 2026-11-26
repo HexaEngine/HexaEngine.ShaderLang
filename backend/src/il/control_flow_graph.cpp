@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "il/control_flow_graph.hpp"
 #include "il/lt_dominator_tree.hpp"
 #include "il/il_context.hpp"
@@ -306,31 +307,31 @@ namespace HXSL
 		void ControlFlowGraph::Print() const
 		{
 			auto fn = context->GetFunction();
-			std::cout << fn->ToString() << "\n";
+			ScopedCompilerOutput::Trace() << fn->ToString() << "\n";
 
 			for (const auto& node : nodes)
 			{
-				std::cout << "Node " << node->id << " [" << ToString(node->type) << "]\n";
+				ScopedCompilerOutput::Trace() << "Node " << node->id << " [" << ToString(node->type) << "]\n";
 
-				std::cout << "  Instructions:\n";
+				ScopedCompilerOutput::Trace() << "  Instructions:\n";
 				for (const auto& instr : node->instructions)
 				{
-					std::cout << "    " << ToString(instr, metadata) << "\n";
+					ScopedCompilerOutput::Trace() << "    " << ToString(instr, metadata) << "\n";
 				}
 
-				std::cout << "  Predecessors: ";
+				ScopedCompilerOutput::Trace() << "  Predecessors: ";
 				for (size_t pred : node->predecessors)
 				{
-					std::cout << pred << " ";
+					ScopedCompilerOutput::Trace() << pred << " ";
 				}
-				std::cout << "\n";
+				ScopedCompilerOutput::Trace() << "\n";
 
-				std::cout << "  Successors: ";
+				ScopedCompilerOutput::Trace() << "  Successors: ";
 				for (size_t succ : node->successors)
 				{
-					std::cout << succ << " ";
+					ScopedCompilerOutput::Trace() << succ << " ";
 				}
-				std::cout << "\n";
+				ScopedCompilerOutput::Trace() << "\n";
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 #ifndef IL_BUILDER_HPP
 #define IL_BUILDER_HPP
 
+#include "logging/compiler_output.hpp"
 #include "pch/ast.hpp"
 #include "pch/il.hpp"
 #include "il_expression_builder.hpp"
@@ -262,7 +263,7 @@ namespace HXSL
 
 		void Print()
 		{
-			std::cout << "{" << std::endl;
+			ScopedCompilerOutput::Trace() << "{" << std::endl;
 			for (auto& instr : container)
 			{
 				size_t offset = 0;
@@ -274,12 +275,12 @@ namespace HXSL
 						break;
 					}
 					auto index = std::distance(jumpTable.locations.begin(), it);
-					std::cout << "loc_" << index << ":" << std::endl;
+					ScopedCompilerOutput::Trace() << "loc_" << index << ":" << std::endl;
 					offset = index + 1;
 				}
-				std::cout << "    " << ToString(instr, context->GetMetadata()) << std::endl;
+				ScopedCompilerOutput::Trace() << "    " << ToString(instr, context->GetMetadata()) << std::endl;
 			}
-			std::cout << "}" << std::endl;
+			ScopedCompilerOutput::Trace() << "}" << std::endl;
 		}
 	};
 }

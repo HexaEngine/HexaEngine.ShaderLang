@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "pch/localization.hpp"
 #include "config.h"
 #include <filesystem>
@@ -51,7 +52,7 @@ namespace HXSL
 			size_t result = ZSTD_decompressStream(dstream, &outBuffer, &inBuffer);
 			if (ZSTD_isError(result))
 			{
-				std::cerr << "ZSTD decompression error: " << ZSTD_getErrorName(result) << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "ZSTD decompression error: " << ZSTD_getErrorName(result) << std::endl;
 				return false;
 			}
 			outBuffer.size = outBuffer.pos;
@@ -84,7 +85,7 @@ namespace HXSL
 		std::ifstream file(filename, std::ios::binary);
 		if (!file)
 		{
-			std::cerr << "Failed to open file: " << filename << std::endl;
+			ScopedCompilerOutput::Diagnostics() << "Failed to open file: " << filename << std::endl;
 			return false;
 		}
 
@@ -93,7 +94,7 @@ namespace HXSL
 
 		if (std::string(magic, MAGIC_STRING.size()) != MAGIC_STRING)
 		{
-			std::cerr << "Invalid magic string!" << std::endl;
+			ScopedCompilerOutput::Diagnostics() << "Invalid magic string!" << std::endl;
 			return false;
 		}
 
@@ -103,7 +104,7 @@ namespace HXSL
 
 		if (version != CURRENT_VERSION)
 		{
-			std::cerr << "Version mismatch!" << std::endl;
+			ScopedCompilerOutput::Diagnostics() << "Version mismatch!" << std::endl;
 			return false;
 		}
 
@@ -123,7 +124,7 @@ namespace HXSL
 			if (!stream.Read(&key, sizeof(uint64_t)) ||
 				!stream.Read(&strLength, sizeof(uint32_t)))
 			{
-				std::cerr << "Stream read error for entry metadata" << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Stream read error for entry metadata" << std::endl;
 				return false;
 			}
 
@@ -131,7 +132,7 @@ namespace HXSL
 			translation.resize(strLength);
 			if (!stream.Read(translation.data(), strLength))
 			{
-				std::cerr << "Stream read error for string data" << std::endl;
+				ScopedCompilerOutput::Diagnostics() << "Stream read error for string data" << std::endl;
 				return false;
 			}
 

@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "logging/logger.hpp"
 #include "logging/diagnostic_code.hpp"
 
@@ -47,7 +48,7 @@ namespace HXSL
 
 		if (EnableErrorOutput)
 		{
-			std::cerr << "[" << ToString(level) << "]: " << message << std::endl;
+			ScopedCompilerOutput::Diagnostics() << "[" << ToString(level) << "]: " << message << std::endl;
 		}
 
 		if (level == LogLevel_Critical)
@@ -81,7 +82,7 @@ namespace HXSL
 
 		if (EnableErrorOutput)
 		{
-			std::cerr << "[" << ToString(level) << "] " << fullMessage << std::endl;
+			ScopedCompilerOutput::Diagnostics() << "[" << ToString(level) << "] " << fullMessage << std::endl;
 		}
 
 		if (level == LogLevel_Critical)

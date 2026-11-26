@@ -1,4 +1,5 @@
 #include "hxls_compiler.hpp"
+#include "logging/compiler_output.hpp"
 #include <charconv>
 #include <cmath>
 
@@ -165,6 +166,7 @@ namespace
 
 int main(int argc, char** argv)
 {
+	auto& standardOutput = std::cout;
 	CommandLine command;
 	HXSL::OptionCollection options;
 	try
@@ -180,12 +182,13 @@ int main(int argc, char** argv)
 
 	if (command.help)
 	{
-		PrintUsage(std::cout);
+		PrintUsage(standardOutput);
 		return 0;
 	}
 
 	try
 	{
+		HXSL::ScopedCompilerOutput compilerOutput(standardOutput, std::cerr);
 		HXSL::SetLocale("en_US");
 		HXSL::Compiler compiler(options);
 		compiler.SetEntryPoint(std::move(command.entryPoint));

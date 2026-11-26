@@ -18,9 +18,9 @@ namespace HXSL
 			rpoMerger.Merge(allocator, ctxMetadata, metadata, instructions, jumpTable);
 		}
 
-		void ILCodeBlob::Print()
+		void ILCodeBlob::Print(std::ostream& output) const
 		{
-			std::cout << "{" << std::endl;
+			output << "{" << std::endl;
 			for (auto& instr : instructions)
 			{
 				size_t offset = 0;
@@ -32,12 +32,12 @@ namespace HXSL
 						break;
 					}
 					auto index = std::distance(jumpTable.locations.begin(), it);
-					std::cout << "loc_" << index << ":" << std::endl;
+					output << "loc_" << index << ":" << std::endl;
 					offset = index + 1;
 				}
-				std::cout << "    " << ToString(instr, metadata) << std::endl;
+				output << "    " << ToString(instr, metadata) << std::endl;
 			}
-			std::cout << "}" << std::endl;
+			output << "}" << std::endl;
 		}
 
 		void ILCodeBlob::Write(Stream* stream, ModuleWriterContext& context)

@@ -5,6 +5,7 @@
 #include "jump_table.hpp"
 #include "il_container.hpp"
 #include <utils/co_trampoline.hpp>
+#include <iosfwd>
 
 namespace HXSL
 {
@@ -27,7 +28,7 @@ namespace HXSL
 			}
 
 			void FromContext(ILContext* context);
-			void Print();
+			void Print(std::ostream& output) const;
 			void Write(Stream* stream, ModuleWriterContext& context);
 			CoTask<void> Read(Stream* stream, ModuleReader& context);
 

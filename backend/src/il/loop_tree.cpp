@@ -1,3 +1,4 @@
+#include "logging/compiler_output.hpp"
 #include "il/loop_tree.hpp"
 
 namespace HXSL
@@ -173,7 +174,7 @@ namespace HXSL
 		{
 			for (const auto& node : nodes)
 			{
-				std::cout << node->ToString() << std::endl;
+				ScopedCompilerOutput::Trace() << node->ToString() << std::endl;
 			}
 		}
 	}
