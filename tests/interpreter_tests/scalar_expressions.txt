@@ -1,0 +1,42 @@
+#case
+#in
+namespace Test
+{
+    int main(int x)
+    {
+        int n;
+        {
+            n = x;
+            n += 2;
+        }
+        return n;
+    }
+}
+#run
+5 7
+-4 -2
+#case
+#in
+namespace Test
+{
+    int main(int x)
+    {
+        if (!(x > 0)) { return 3; }
+        return -(x + 1);
+    }
+}
+#run
+0 3
+5 -6
+#case
+#in
+namespace Test
+{
+    int main(float x)
+    {
+        return (int)x;
+    }
+}
+#run
+5.5 5
+-2.5 -2

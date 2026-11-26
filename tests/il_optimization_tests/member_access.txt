@@ -1,0 +1,11 @@
+namespace Test
+{
+    struct Value { int field; }
+
+    int main(int x)
+    {
+        Value v;
+        v.field = x;
+        return v.field;
+    }
+}

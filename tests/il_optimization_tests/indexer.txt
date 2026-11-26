@@ -1,0 +1,8 @@
+namespace Test
+{
+    int main(int x)
+    {
+        int values[2];
+        return values[x];
+    }
+}

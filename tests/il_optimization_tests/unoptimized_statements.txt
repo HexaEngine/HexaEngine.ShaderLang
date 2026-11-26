@@ -1,0 +1,39 @@
+#case
+#in
+namespace Test
+{
+    int main(int x)
+    {
+        discard;
+        return x;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: int = ldarg 0
+    discard
+}
+#case
+#in
+namespace Test
+{
+    int main(bool x)
+    {
+        return x ? 2 : 3;
+    }
+}
+#il
+{
+loc_0:
+    %var0_0: bool = ldarg 0
+    %tmp0_0: bool = mov %var0_0: bool
+    jz #loc_2, %tmp0_0: bool
+loc_1:
+    %tmp0_1: int = mov 2
+    jmp #loc_3
+loc_2:
+    %tmp0_1: int = mov 3
+loc_3:
+    ret %tmp0_1: int
+}

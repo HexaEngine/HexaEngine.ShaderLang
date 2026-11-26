@@ -79,6 +79,26 @@ namespace
 		CheckInterpreterFixture("mixed_returns.txt", GetParam());
 	}
 
+	TEST_P(InterpreterTest, ExecutesConditionalsAndNestedBlocks)
+	{
+		CheckInterpreterFixture("conditionals.txt", GetParam());
+	}
+
+	TEST_P(InterpreterTest, ExecutesWhileAndDoWhile)
+	{
+		CheckInterpreterFixture("loops.txt", GetParam());
+	}
+
+	TEST_P(InterpreterTest, ExecutesScalarExpressions)
+	{
+		CheckInterpreterFixture("scalar_expressions.txt", GetParam());
+	}
+
+	TEST(LoweringTest, ExecutesUnoptimizedTernary)
+	{
+		CheckInterpreterFixture("ternary.txt", false);
+	}
+
 	TEST(CustomOperatorTest, ExecutesInlinedCustomOperators)
 	{
 		CheckInterpreterFixture("custom_operators.txt", true);
@@ -102,6 +122,26 @@ namespace
 			},
 			::testing::ExitedWithCode(EXIT_SUCCESS), "");
 	}
+	TEST(InterpreterLoweringDeathTest, ExecutesOptimizedTernary)
+	{
+		ASSERT_EXIT(
+			{
+				CheckInterpreterFixture("ternary.txt", true);
+				std::exit(::testing::Test::HasFailure() ? EXIT_FAILURE : EXIT_SUCCESS);
+			},
+			::testing::ExitedWithCode(EXIT_SUCCESS), "");
+	}
+
+	TEST_P(InterpreterDeathTest, ExecutesVoidCall)
+	{
+		ASSERT_EXIT(
+			{
+				CheckInterpreterFixture("void_call.txt", GetParam());
+				std::exit(::testing::Test::HasFailure() ? EXIT_FAILURE : EXIT_SUCCESS);
+			},
+			::testing::ExitedWithCode(EXIT_SUCCESS), "");
+	}
+
 	INSTANTIATE_TEST_SUITE_P(OptimizationModes, InterpreterTest, ::testing::Values(false, true));
 	INSTANTIATE_TEST_SUITE_P(OptimizationModes, InterpreterDeathTest, ::testing::Values(false, true));
 

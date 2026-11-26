@@ -1,0 +1,12 @@
+#case
+#in
+namespace Test
+{
+    int main(bool x)
+    {
+        return x ? 2 : 3;
+    }
+}
+#run
+true 2
+false 3

@@ -1,0 +1,18 @@
+namespace Test
+{
+    struct Value
+    {
+        int field;
+
+        Value(int x)
+        {
+            this.field = x;
+        }
+    }
+
+    int main(int x)
+    {
+        Value value = Value(x);
+        return value.field;
+    }
+}

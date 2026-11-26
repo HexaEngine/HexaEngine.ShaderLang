@@ -1,0 +1,35 @@
+#case
+#in
+namespace Test
+{
+    int main(int x)
+    {
+        if (x == 1) { return 10; }
+        else if (x == 2) { return 20; }
+        {
+            x += 3;
+        }
+        return x;
+    }
+}
+#run
+1 10
+2 20
+5 8
+#case
+#in
+namespace Test
+{
+    int main(int x)
+    {
+        int n;
+        if (x < 0) { n = 5; }
+        else if (x == 0) { n = 8; }
+        else { n = x; }
+        return n;
+    }
+}
+#run
+-2 5
+0 8
+4 4

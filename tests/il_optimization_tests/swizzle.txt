@@ -1,0 +1,7 @@
+namespace Test
+{
+    float4 main(float4 x)
+    {
+        return x.yxwz;
+    }
+}

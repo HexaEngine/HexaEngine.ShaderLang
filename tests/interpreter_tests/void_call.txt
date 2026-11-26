@@ -1,0 +1,17 @@
+#case
+#in
+namespace Test
+{
+    void noop()
+    {
+        return;
+    }
+
+    int main(int x)
+    {
+        noop();
+        return x;
+    }
+}
+#run
+5 5

@@ -41,6 +41,103 @@ namespace
 		}
 	}
 
+	TEST(ILLoweringTest, EmitsFieldAddressLoadsAndStores)
+	{
+		auto path = fs::path(HXSL_TEST_FIXTURE_DIR) / "il_optimization_tests" / "member_access.txt";
+		ILTestFiles files;
+		ASSERT_TRUE(files.created) << files.directory;
+
+		std::ostringstream trace;
+		std::ostringstream diagnostics;
+		ScopedCompilerOutput output(trace, diagnostics);
+		OptionCollection options;
+		options.Set<Backend::OptimizerDisable>(true);
+		Compiler compiler(options);
+		compiler.SetEntryPoint("main");
+		ASSERT_TRUE(compiler.Compile({ path.string() }, (files.directory / "output.hlib").string()))
+			<< diagnostics.str();
+
+		auto listing = trace.str();
+		EXPECT_NE(listing.find(" = offs %var0_1: Value*, Value::field"), std::string::npos);
+		EXPECT_NE(listing.find("    sta %tmp0_1: int*, %var0_0: int"), std::string::npos);
+		EXPECT_NE(listing.find(" = lda %tmp0_3: int*"), std::string::npos);
+	}
+
+	struct LoweringFixture
+	{
+		const char* testName;
+		const char* name;
+		Backend::ILOpCode opcode;
+	};
+
+	void CheckLoweringFixture(const LoweringFixture& fixture)
+	{
+		auto path = fs::path(HXSL_TEST_FIXTURE_DIR) / "il_optimization_tests" / fixture.name;
+		ILTestFiles files;
+		ASSERT_TRUE(files.created) << files.directory;
+		auto assemblyPath = (files.directory / "output.hlib").string();
+
+		std::ostringstream trace;
+		std::ostringstream diagnostics;
+		ScopedCompilerOutput output(trace, diagnostics);
+		OptionCollection options;
+		options.Set<Backend::OptimizerDisable>(true);
+		Compiler compiler(options);
+		compiler.SetEntryPoint("main");
+		ASSERT_TRUE(compiler.Compile({ path.string() }, assemblyPath)) << diagnostics.str();
+
+		AssemblyLoadContext context;
+		auto assembly = context.LoadFromFile(assemblyPath);
+		ASSERT_NE(assembly, nullptr);
+		auto entry = assembly->GetEntryPoint();
+		ASSERT_NE(entry, nullptr);
+		auto code = entry->GetCodeBlob();
+		ASSERT_NE(code, nullptr);
+
+		bool found = false;
+		for (const auto& instruction : code->GetInstructions())
+		{
+			if (!instruction.IsOp(fixture.opcode)) continue;
+			found = true;
+			break;
+		}
+		EXPECT_TRUE(found) << path;
+	}
+
+	class ILLoweringDeathTest : public ::testing::TestWithParam<LoweringFixture>
+	{
+	};
+
+	TEST_P(ILLoweringDeathTest, CompilesAndReloads)
+	{
+		SCOPED_TRACE(GetParam().name);
+		ASSERT_EXIT(
+			{
+				CheckLoweringFixture(GetParam());
+				std::exit(::testing::Test::HasFailure() ? EXIT_FAILURE : EXIT_SUCCESS);
+			},
+			::testing::ExitedWithCode(EXIT_SUCCESS), "");
+	}
+
+	std::string GetLoweringFixtureName(const ::testing::TestParamInfo<LoweringFixture>& info)
+	{
+		return info.param.testName;
+	}
+
+	INSTANTIATE_TEST_SUITE_P
+	(
+		LoweringNodes,
+		ILLoweringDeathTest,
+		::testing::Values(
+			LoweringFixture{ "MemberAccess", "member_access.txt", Backend::OpCode_OffsetAddress },
+			LoweringFixture{ "Swizzle", "swizzle.txt", Backend::OpCode_VecSwizzle },
+			LoweringFixture{ "Indexer", "indexer.txt", Backend::OpCode_Load },
+			LoweringFixture{ "InitializerList", "initializer_list.txt", Backend::OpCode_Store },
+			LoweringFixture{ "Constructor", "constructor.txt", Backend::OpCode_Call }
+		),
+		GetLoweringFixtureName
+	);
+
 	struct ILFixture
 	{
 		const char* name;
@@ -103,6 +200,7 @@ namespace
 		ILOptimizationTest,
 		::testing::Values(
 			ILFixture{ "unoptimized_arithmetic.txt", false },
+			ILFixture{ "unoptimized_statements.txt", false },
 			ILFixture{ "unoptimized_custom_operators.txt", false },
 			ILFixture{ "rpo_merger.txt", true },
 			ILFixture{ "constant_folding.txt", true },
