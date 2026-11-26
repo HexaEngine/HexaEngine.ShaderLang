@@ -1,0 +1,32 @@
+#case
+#in
+namespace Test
+{
+	float test(float x)
+	{
+		if (x > 3)
+		{
+			return x * 3;
+		}
+		return x * 2;
+	}
+
+	float main(float x)
+	{
+		return test(x);
+	}
+}
+#il
+{
+loc_0:
+    %var0_0: float = ldarg 0
+    %tmp0_0: bool = gt %var0_0: float, 3
+    jnz #loc_2, %tmp0_0: bool
+loc_3:
+    %tmp0_1: float = mul %var0_0: float, 2
+    jmp #loc_1
+loc_2:
+    %tmp0_1: float = mul %var0_0: float, 3
+loc_1:
+    ret %tmp0_1: float
+}

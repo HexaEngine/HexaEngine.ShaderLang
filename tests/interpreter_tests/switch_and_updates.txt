@@ -1,0 +1,20 @@
+#case
+#in
+namespace Test
+{
+    int main(int x)
+    {
+        switch (x)
+        {
+        case 1:
+        case 2: x += 10; break;
+        default: x = 6; break;
+        }
+        int before = x++;
+        return before + x;
+    }
+}
+#run
+1 23
+2 25
+5 13

@@ -95,7 +95,8 @@ namespace HXSL
 	{
 		static const std::unordered_set<NodeType> breakoutTypes = { NodeType_BreakStatement, NodeType_ReturnStatement, NodeType_ContinueStatement, NodeType_DiscardStatement };
 
-		while (true)
+		while (!stream.Current().isKeywordOf(Keyword_Case) && !stream.Current().isKeywordOf(Keyword_Default)
+			&& !stream.Current().isDelimiterOf('}') && !stream.IsEndOfTokens())
 		{
 			if (ParseStatementBodyInner(parser, stream, statements, true))
 			{

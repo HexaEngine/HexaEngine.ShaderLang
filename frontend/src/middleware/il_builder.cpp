@@ -14,7 +14,7 @@ namespace HXSL
 		{
 		case NodeType_BlockStatement:
 			PushFrame(ILFrame(cast<BlockStatement>(statement)));
-			break;
+			return true;
 		case NodeType_ExpressionStatement:
 		{
 			MappingStart();
@@ -221,11 +221,52 @@ namespace HXSL
 		}
 		break;
 		case NodeType_SwitchStatement:
-			break;
-		case NodeType_CaseStatement:
-			break;
-		case NodeType_DefaultCaseStatement:
-			break;
+		{
+			auto selection = cast<SwitchStatement>(statement);
+			auto end = MakeJumpLocation();
+			auto defaultCase = selection->GetDefaultCase();
+			auto fallback = defaultCase ? MakeJumpLocation() : end;
+			auto selector = selection->GetExpression();
+			auto value = TraverseExpression(selector);
+
+			struct CaseBody
+			{
+				size_t start;
+				Span<ASTNode*> statements;
+				ILLabel label;
+			};
+
+			std::vector<CaseBody> bodies;
+			for (auto entry : selection->GetCases())
+			{
+				auto label = MakeJumpLocation();
+				auto match = TraverseExpression(entry->GetExpression());
+				auto comparison = MakeTemp(selector->GetInferredType()).id;
+				AddInstr<BinaryInstr>(OpCode_Equal, comparison, value, match);
+				AddInstrNO<JumpInstr>(OpCode_JumpNotZero, label, comparison);
+				bodies.push_back({ entry->GetSpan().start, entry->GetStatements(), label });
+			}
+			AddInstrNO<JumpInstr>(OpCode_Jump, fallback);
+
+			if (defaultCase)
+			{
+				auto start = defaultCase->GetSpan().start;
+				auto position = std::find_if(bodies.begin(), bodies.end(), [start](const CaseBody& body)
+				{
+					return body.start > start;
+				});
+				bodies.insert(position, { start, defaultCase->GetStatements(), fallback });
+			}
+
+			PushLoop(ILLoopFrame(currentLoop.continueLocation, end));
+			PushFrame(ILFrame(end, ILFrameType_EndSwitch));
+			for (auto it = bodies.rbegin(); it != bodies.rend(); ++it)
+			{
+				PushFrame(ILFrame(it->statements));
+				PushFrame(ILFrame(it->label));
+			}
+			return true;
+		}
 		}
 
 		return false;
@@ -233,7 +274,7 @@ namespace HXSL
 
 	void ILBuilder::TraverseBlock(ILBlockFrame& frame)
 	{
-		auto statements = frame.block->GetStatements();
+		auto statements = frame.statements;
 		for (; frame.index < statements.size(); frame.index++)
 		{
 			auto statement = statements[frame.index];
@@ -327,10 +368,7 @@ namespace HXSL
 						{
 							SetLocation(frame.endLocation);
 						}
-						else if (frame.nextLocation != INVALID_JUMP_LOCATION && frame.state == 0)
-						{
-							SetLocation(frame.nextLocation);
-						}
+						SetLocation(frame.nextLocation);
 					}
 				}
 			}
@@ -365,6 +403,9 @@ namespace HXSL
 				PopLoop();
 			}
 			break;
+			case ILFrameType_EndSwitch:
+				PopLoop();
+				[[fallthrough]];
 			case ILFrameType_SetLocation:
 				SetLocation(currentFrame.location);
 				break;

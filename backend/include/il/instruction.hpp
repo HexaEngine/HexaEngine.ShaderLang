@@ -269,6 +269,7 @@ namespace HXSL
 			bool operator!=(const Instruction& other) const { return !(*this == other); }
 
 			Instruction* Clone(BumpAllocator& alloc) const;
+			void OverwriteOpCode(ILOpCode value) { opcode = value; }
 		};
 
 		class BasicInstr : public Instruction

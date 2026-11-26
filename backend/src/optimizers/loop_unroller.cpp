@@ -161,7 +161,8 @@ namespace HXSL
 				return analysis;
 			}
 
-			if (loop->GetLatches().size() != 1)
+			// This unroller copies one straight-line body between the header and latch.
+			if (loop->GetLatches().size() != 1 || loop->GetBlocks().size() != 3 || loop->GetExits().size() != 1)
 			{
 				return analysis;
 			}
@@ -222,7 +223,8 @@ namespace HXSL
 				}
 			}
 
-			if (!bodyBlock)
+			if (!bodyBlock || bodyBlock->GetSuccessors().size() != 1 || bodyBlock->GetSuccessors().front() != latch->GetId()
+				|| (!bodyBlock->GetInstructions().empty() && isa<JumpInstr>(&bodyBlock->GetInstructions().back())))
 			{
 				return false;
 			}

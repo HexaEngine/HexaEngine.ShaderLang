@@ -24,15 +24,43 @@ namespace HXSL
 
 			container.clear();
 			dense_map<ILVarId, ILVarId> varMap;
+			size_t firstUnboundBlock = 0;
 			for (size_t i = 0; i < blocksSorted.size(); ++i)
 			{
 				auto* block = blocksSorted[i];
 				auto& instructions = block->GetInstructions();
+				const auto& successors = block->GetSuccessors();
+				auto next = i + 1 < blocksSorted.size() ? blocksSorted[i + 1] : nullptr;
+				auto terminal = instructions.empty() ? nullptr : dyn_cast<JumpInstr>(&instructions.back());
+				auto fallthrough = successors.empty() ? size_t(-1) : successors.front();
+				bool invertBranch = false;
+				bool omitJump = false;
+				if (terminal)
+				{
+					auto target = terminal->GetLabel()->label.value;
+					omitJump = terminal->IsOp(OpCode_Jump) && next && next->GetId() == target;
+					if ((terminal->IsOp(OpCode_JumpZero) || terminal->IsOp(OpCode_JumpNotZero)) && successors.size() == 2)
+					{
+						fallthrough = fallthrough == target ? successors.back() : fallthrough;
+						invertBranch = next && next->GetId() == target;
+					}
+				}
+
 				Instruction* firstInstr = nullptr;
 				for (auto& instr : instructions)
 				{
+					if (&instr == terminal && omitJump) continue;
+
 					auto* clonedInstr = instr.Clone(allocator);
 					clonedInstr->SetParent(nullptr);
+					if (&instr == terminal && invertBranch)
+					{
+						auto jump = cast<JumpInstr>(clonedInstr);
+						auto opcode = jump->IsOp(OpCode_JumpZero) ? OpCode_JumpNotZero : OpCode_JumpZero;
+						jump->OverwriteOpCode(opcode);
+						jump->GetLabel()->label = ILLabel(fallthrough);
+						fallthrough = next->GetId();
+					}
 					if (!firstInstr)
 					{
 						firstInstr = clonedInstr;
@@ -76,16 +104,8 @@ namespace HXSL
 					container.append_move(clonedInstr);
 				}
 				// A physical fallthrough in the blob must agree with the CFG edge.
-				const auto& successors = block->GetSuccessors();
-				auto next = i + 1 < blocksSorted.size() ? blocksSorted[i + 1] : nullptr;
 				if (!successors.empty() && block->GetType() != ControlFlowType_Unconditional)
 				{
-					auto fallthrough = successors.front();
-					if (block->GetType() == ControlFlowType_Conditional && successors.size() == 2)
-					{
-						auto target = cast<JumpInstr>(&instructions.back())->GetLabel()->label.value;
-						fallthrough = fallthrough == target ? successors.back() : fallthrough;
-					}
 					if (!next || next->GetId() != fallthrough || !firstInstr)
 					{
 						auto* label = allocator.Alloc<Label>(ILLabel(fallthrough));
@@ -94,14 +114,18 @@ namespace HXSL
 						if (!firstInstr) firstInstr = jump;
 					}
 				}
-				else if (!firstInstr)
+				else if (!firstInstr && !omitJump)
 				{
 					firstInstr = allocator.Alloc<ReturnInstr>(allocator);
 					container.append_move(firstInstr);
 				}
 				if (firstInstr)
 				{
-					jumpTable.SetLocation(ILLabel(block->GetId()), firstInstr);
+					// Jump-only blocks omitted above share this instruction's location.
+					for (; firstUnboundBlock <= i; ++firstUnboundBlock)
+					{
+						jumpTable.SetLocation(ILLabel(blocksSorted[firstUnboundBlock]->GetId()), firstInstr);
+					}
 				}
 			}
 		}

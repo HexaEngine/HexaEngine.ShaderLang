@@ -12,6 +12,7 @@ struct ExpectFileSubContent
 	std::string input;
 	std::string expected;
 	std::vector<LogMessage> expectedLogs;
+	std::vector<std::string> runs;
 };
 
 struct TestFileContent
@@ -64,7 +65,7 @@ static std::optional<LogMessage> ParseLogMessage(const std::string& line)
 
 static TestFileContent ParseTestFile(const std::string& filePath)
 {
-	enum class Section { None, Input, AST, Logs };
+	enum class Section { None, Input, Expected, Logs, Runs };
 	Section current = Section::None;
 
 	std::ifstream file(filePath);
@@ -88,9 +89,13 @@ static TestFileContent ParseTestFile(const std::string& filePath)
 		{
 			current = Section::Input;
 		}
-		else if (lower == "#ast")
+		else if (lower == "#ast" || lower == "#il")
 		{
-			current = Section::AST;
+			current = Section::Expected;
+		}
+		else if (lower == "#run")
+		{
+			current = Section::Runs;
 		}
 		else if (lower == "#logs")
 		{
@@ -113,13 +118,16 @@ static TestFileContent ParseTestFile(const std::string& filePath)
 				input.push_back('\n');
 			}
 			break;
-			case Section::AST:
+			case Section::Expected:
 			{
-				auto& astDump = currentContent->expected;
-				astDump.append(line);
-				astDump.push_back('\n');
+				auto& expected = currentContent->expected;
+				expected.append(line);
+				expected.push_back('\n');
 			}
 			break;
+			case Section::Runs:
+				currentContent->runs.push_back(trimmed);
+				break;
 			case Section::Logs:
 			{
 				auto logMessage = ParseLogMessage(line);

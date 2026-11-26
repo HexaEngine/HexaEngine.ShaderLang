@@ -167,7 +167,7 @@ namespace HXSL
 		ILMetadataBuilder metaBuilder = ILMetadataBuilder(*this, context->GetMetadata());
 		ILBuilder ilBuilder = ILBuilder(*this, context, metaBuilder, container, jumpTable);
 		ilBuilder.Build(func);
-		jumpTable.Prepare();
+		jumpTable.Prepare(container.empty() ? nullptr : &container.front());
 		ilBuilder.Print();
 
 		auto& cfg = context->GetCFG();
@@ -200,6 +200,8 @@ namespace HXSL
 				}
 			}
 		}
+
+		if (auto op = dyn_cast<OperatorOverload>(func)) return ConvertOperator(op);
 
 		FunctionLayoutBuilder builder = FunctionLayoutBuilder(*module);
 		map.insert({ func, builder.Peek() });
@@ -266,11 +268,11 @@ namespace HXSL
 		}
 
 		StructLayoutBuilder builder = StructLayoutBuilder(*module);
+		map.insert({ strct, builder.Peek() });
 		ConvertType(strct, builder);
 		builder
 			.StructFlags(StructLayoutFlags_None);
 		auto res = builder.Build();
-		map.insert({ strct, res });
 		return res;
 	}
 
@@ -283,11 +285,11 @@ namespace HXSL
 		}
 
 		StructLayoutBuilder builder = StructLayoutBuilder(*module);
+		map.insert({ clss, builder.Peek() });
 		ConvertType(clss, builder);
 		builder
 			.StructFlags(StructLayoutFlags_Class);
 		auto res = builder.Build();
-		map.insert({ clss, res });
 		return res;
 	}
 

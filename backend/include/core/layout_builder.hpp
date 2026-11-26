@@ -171,7 +171,7 @@ namespace HXSL
 			OperatorLayout* op;
 
 		public:
-			explicit OperatorLayoutBuilder(Module& m) : FunctionLayoutBuilder(m, allocator.Alloc<OperatorLayout>())
+			explicit OperatorLayoutBuilder(Module& m) : FunctionLayoutBuilder(m, m.GetAllocator().Alloc<OperatorLayout>())
 			{
 				op = static_cast<OperatorLayout*>(func);
 				op->SetModule(&m);
@@ -193,7 +193,7 @@ namespace HXSL
 
 			[[nodiscard]] OperatorLayout* Build()
 			{
-				return op;
+				return static_cast<OperatorLayout*>(FunctionLayoutBuilder::Build());
 			}
 		};
 

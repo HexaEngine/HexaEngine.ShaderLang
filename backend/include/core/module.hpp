@@ -445,6 +445,12 @@ namespace HXSL
 			LayoutType::PrimitiveLayoutType,
 			LayoutType::PointerLayoutType>;
 
+		using function_layout_checker =
+			rtti_type_equals_checker<
+			LayoutType::FunctionLayoutType,
+			LayoutType::OperatorLayoutType,
+			LayoutType::ConstructorLayoutType>;
+
 		template <typename T>
 		inline static bool isa(const Layout* N) { return N && N->GetTypeId() == T::ID; }
 
@@ -454,6 +460,14 @@ namespace HXSL
 			if (!N) return false;
 			auto id = N->GetTypeId();
 			return type_layout_checker::check(id);
+		}
+
+		template<>
+		inline static bool isa<FunctionLayout>(const Layout* N)
+		{
+			if (!N) return false;
+			auto id = N->GetTypeId();
+			return function_layout_checker::check(id);
 		}
 
 		template <typename T>

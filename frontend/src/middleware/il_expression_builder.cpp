@@ -45,22 +45,22 @@ namespace HXSL
 		AddLoadInstr(var, varOut);
 	}
 
-	void ILExpressionBuilder::WriteVar(Expression* target, Operand* varsIn)
+	void ILExpressionBuilder::WriteVar(Expression* target, Operand* varsIn, ResultInstr* producer)
 	{
-		if (target->GetType() == NodeType_MemberReferenceExpression)
+		if (producer)
 		{
-			auto m = static_cast<MemberReferenceExpression*>(target);
-			auto& var = FindVar(m);
-			if (!var.IsReference())
+			auto member = dyn_cast<MemberReferenceExpression>(target);
+			auto source = dyn_cast<Variable>(varsIn);
+			if (member && source && producer->GetResult() == source->varId)
 			{
-				if (!container.empty())
+				auto& var = FindVar(member);
+				if (!var.IsReference())
 				{
-					cast<ResultInstr>(&container.back())->GetResult() = var;
+					producer->SetResult(var);
+					return;
 				}
-				return;
 			}
 		}
-
 		bool isAddress;
 		auto& var = MemberAccess(target, isAddress);
 		AddStoreInstr(var, varsIn);
@@ -131,8 +131,15 @@ namespace HXSL
 		return *curVarId;
 	}
 
-	void ILExpressionBuilder::FunctionCall(FunctionCallExpression* expr)
+	void ILExpressionBuilder::EmitCall(FunctionOverload* function, ILVarId result, const Span<Operand*>& arguments)
 	{
+		auto* metadata = RegFunc(function);
+		auto* call = AddInstrO<CallInstr>(result, metadata, arguments.size());
+		for (size_t i = 0; i < arguments.size(); ++i)
+		{
+			call->GetArgument(i) = arguments[i];
+		}
+		metadata->callSites.push_back(call);
 	}
 
 	void ILExpressionBuilder::OperatorCall(OperatorOverload* op, Operand* left, Operand* right, ILVarId result)
@@ -145,20 +152,19 @@ namespace HXSL
 		}
 		else
 		{
-			// TODO: function call.
+			Operand* arguments[] = { left, right };
+			EmitCall(op, result, { arguments, 2 });
 		}
 	}
 
 	ILVarId ILExpressionBuilder::TraverseExpression(Expression* expression, ILVarId outOperand)
 	{
-		auto outOp = outOperand;
-
-		outOp = outOperand != INVALID_VARIABLE ? outOperand : MakeTemp(expression->GetInferredType());
-
-		if (expression->GetInferredType() == nullptr)
+		if (!expression || !expression->GetInferredType())
 		{
-			return outOp;
+			return INVALID_VARIABLE;
 		}
+
+		auto outOp = outOperand != INVALID_VARIABLE ? outOperand : MakeTemp(expression->GetInferredType());
 
 		PushFrame({ expression, outOp });
 
@@ -182,6 +188,10 @@ namespace HXSL
 				Operand* imm0; Operand* imm1;
 				bool isImm0 = IsInlineable(left, imm0);
 				bool isImm1 = IsInlineable(right, imm1);
+				if (isImm0 && !isImm1 && isa<Variable>(imm0))
+				{
+					isImm0 = false;
+				}
 
 				if (currentFrame.state || isImm0 && isImm1)
 				{
@@ -241,8 +251,15 @@ namespace HXSL
 				Variable* operandReg = nullptr;
 				if (!isImm)
 				{
-					operandReg = context->MakeVariable(MakeTemp(operand->GetInferredType()));
-					ReadVar(operand, operandReg->varId);
+					if (currentFrame.state == 0)
+					{
+						currentFrame.rightRegister = context->MakeVariable(MakeTemp(operand->GetInferredType()));
+						currentFrame.state = 1;
+						PushCurrent();
+						PushFrame({ operand, currentFrame.rightRegister->varId });
+						break;
+					}
+					operandReg = currentFrame.rightRegister;
 				}
 
 				Operand* ilOperand = isImm ? imm : operandReg;
@@ -260,14 +277,24 @@ namespace HXSL
 						AddInstr<BinaryInstr>(OpCode_Subtract, currentFrame.outRegister, ilOperand, Number(1));
 						WriteVar(operand, context->MakeVariable(currentFrame.outRegister));
 					}
-					else if (operator_ == Operator_Subtract)
+					else if (operator_ == Operator_Add)
 					{
-						AddInstr<UnaryInstr>(OpCode_Negate, currentFrame.outRegister, ilOperand);
+						AddInstrO<MoveInstr>(currentFrame.outRegister, ilOperand);
+					}
+					else
+					{
+						AddInstr<UnaryInstr>(operator_ == Operator_Subtract ? OpCode_Negate : OperatorToOpCode(operator_),
+							currentFrame.outRegister, ilOperand);
 					}
 				}
 				else
 				{
-					// TODO: function call.
+					Operand* arguments[] = { ilOperand };
+					EmitCall(op, currentFrame.outRegister, { arguments, 1 });
+					if (operator_ == Operator_Increment || operator_ == Operator_Decrement)
+					{
+						WriteVar(operand, context->MakeVariable(currentFrame.outRegister));
+					}
 				}
 			}
 			break;
@@ -282,20 +309,17 @@ namespace HXSL
 				auto op = static_cast<OperatorOverload*>(pref->GetOperatorSymbolRef()->GetDeclaration());
 				if ((op->GetOperatorFlags() & OperatorFlags_Intrinsic) != 0)
 				{
-					auto& temp = MakeTemp(operand->GetInferredType());
-					if (operator_ == Operator_Increment)
-					{
-						AddInstr<BinaryInstr>(OpCode_Add, temp, currentFrame.outRegister, Number(1));
-					}
-					else
-					{
-						AddInstr<BinaryInstr>(OpCode_Subtract, temp, currentFrame.outRegister, Number(1));
-					}
-					WriteVar(operand, context->MakeVariable(temp));
+					auto temp = MakeTemp(operand->GetInferredType()).id;
+					auto opcode = operator_ == Operator_Increment ? OpCode_Add : OpCode_Subtract;
+					auto producer = AddInstr<BinaryInstr>(opcode, temp, currentFrame.outRegister, Number(1));
+					WriteVar(operand, context->MakeVariable(temp), producer);
 				}
 				else
 				{
-					// TODO: function call.
+					auto updated = MakeTemp(operand->GetInferredType()).id;
+					Operand* arguments[] = { context->MakeVariable(currentFrame.outRegister) };
+					EmitCall(op, updated, { arguments, 1 });
+					WriteVar(operand, context->MakeVariable(updated));
 				}
 			}
 			break;
@@ -342,14 +366,8 @@ namespace HXSL
 				}
 				if (deferred) break;
 
-				auto* callMetadata = RegFunc(overload);
 				auto dst = returnType != nullptr && !expr->IsVoidType() ? currentFrame.outRegister : INVALID_VARIABLE;
-				auto* call = AddInstrO<CallInstr>(dst, callMetadata, arguments.size());
-				for (size_t i = 0; i < arguments.size(); ++i)
-				{
-					call->GetArgument(i) = arguments[i];
-				}
-				callMetadata->callSites.push_back(call);
+				EmitCall(overload, dst, { arguments.data(), arguments.size() });
 			}
 			break;
 			case NodeType_MemberReferenceExpression:
@@ -376,7 +394,8 @@ namespace HXSL
 					}
 					else
 					{
-						// TODO: function call.
+						Operand* arguments[] = { ilOperand };
+						EmitCall(op, currentFrame.outRegister, { arguments, 1 });
 					}
 				}
 				else
@@ -399,13 +418,17 @@ namespace HXSL
 
 				if (currentFrame.state || isImm)
 				{
-					if (isImm)
+					auto value = isImm ? imm : currentFrame.leftRegister;
+					if (auto variable = dyn_cast<Variable>(value))
 					{
-						WriteVar(target, imm);
+						// Each instruction needs a separate variable operand for SSA renaming.
+						WriteVar(target, context->MakeVariable(variable->varId));
+						AddInstrO<MoveInstr>(currentFrame.outRegister, variable->varId);
 					}
 					else
 					{
-						WriteVar(target, currentFrame.leftRegister);
+						WriteVar(target, value);
+						AddInstrO<MoveInstr>(currentFrame.outRegister, value);
 					}
 				}
 				else

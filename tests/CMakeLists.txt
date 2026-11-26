@@ -25,13 +25,10 @@ set_target_properties(unit_tests PROPERTIES
 )
 
 include(GoogleTest)
-target_compile_definitions(unit_tests PRIVATE HXSL_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-gtest_discover_tests(unit_tests)
-
-add_test(NAME interpreter_smoke
-    COMMAND ${CMAKE_COMMAND}
-        -DCOMPILER=$<TARGET_FILE:HXSLCompiler>
-        -DINTERPRETER=$<TARGET_FILE:HXSLInterpreter>
-        -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/interpreter_smoke
-        -P ${CMAKE_CURRENT_SOURCE_DIR}/interpreter_smoke.cmake
+target_compile_definitions(unit_tests PRIVATE
+    HXSL_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    HXSL_TEST_COMPILER="$<TARGET_FILE:HXSLCompiler>"
 )
+target_include_directories(unit_tests PRIVATE "${CMAKE_SOURCE_DIR}/interpreter/include")
+add_dependencies(unit_tests HXSLCompiler)
+gtest_discover_tests(unit_tests)

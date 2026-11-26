@@ -1,0 +1,12 @@
+#case
+#in
+namespace Test
+{
+    int main(int n)
+    {
+        if (n <= 1) { return 1; }
+        return n * main(n - 1);
+    }
+}
+#run
+5 120

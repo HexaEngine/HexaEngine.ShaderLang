@@ -1,0 +1,84 @@
+#include <gtest/gtest.h>
+
+#include "expect_file.hpp"
+#include "il_test_files.hpp"
+#include "hxls_compiler.hpp"
+#include "il/assembly_loader.hpp"
+#include "il/il_code_blob.hpp"
+#include "logging/compiler_output.hpp"
+
+namespace
+{
+	namespace fs = std::filesystem;
+
+	std::string NormalizeIL(const std::string& il)
+	{
+		std::istringstream input(il);
+		std::string result;
+		std::string line;
+		while (std::getline(input, line))
+		{
+			auto last = line.find_last_not_of(" \t\r");
+			if (last == std::string::npos) continue;
+
+			result.append(line, 0, last + 1);
+			result.push_back('\n');
+		}
+		return result;
+	}
+
+	class ILOptimizationTest : public ::testing::TestWithParam<const char*>
+	{
+	};
+
+	TEST_P(ILOptimizationTest, EmitsExpectedIL)
+	{
+		auto path = fs::path(HXSL_TEST_FIXTURE_DIR) / "il_optimization_tests" / GetParam();
+		auto fixture = ParseTestFile(path.string());
+		ASSERT_FALSE(fixture.content.empty()) << path;
+
+		ILTestFiles files;
+		ASSERT_TRUE(fs::create_directory(files.directory)) << files.directory;
+		const auto& directory = files.directory;
+		auto sourcePath = (directory / "input.txt").string();
+		auto assemblyPath = (directory / "output.hlib").string();
+
+		for (const auto& test : fixture.content)
+		{
+			SCOPED_TRACE(test.input);
+			ASSERT_FALSE(test.input.empty());
+			ASSERT_FALSE(test.expected.empty()) << "Missing #il expectation in " << path;
+			{
+				std::ofstream source(sourcePath);
+				ASSERT_TRUE(source << test.input);
+			}
+
+			std::ostringstream trace;
+			std::ostringstream diagnostics;
+			ScopedCompilerOutput output(trace, diagnostics);
+			OptionCollection options;
+			Compiler compiler(options);
+			compiler.SetEntryPoint("main");
+			ASSERT_TRUE(compiler.Compile({ sourcePath }, assemblyPath)) << diagnostics.str();
+
+			AssemblyLoadContext context;
+			auto assembly = context.LoadFromFile(assemblyPath);
+			ASSERT_NE(assembly, nullptr);
+			auto entryPoint = assembly->GetEntryPoint();
+			ASSERT_NE(entryPoint, nullptr);
+			auto code = entryPoint->GetCodeBlob();
+			ASSERT_NE(code, nullptr);
+
+			std::ostringstream listing;
+			code->Print(listing);
+			EXPECT_EQ(NormalizeIL(listing.str()), NormalizeIL(test.expected));
+		}
+	}
+
+	INSTANTIATE_TEST_SUITE_P
+	(
+		OptimizationPasses,
+		ILOptimizationTest,
+		::testing::Values("rpo_merger.txt")
+	);
+}

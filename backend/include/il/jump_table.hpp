@@ -31,11 +31,11 @@ namespace HXSL
 				locations[id.value] = location;
 			}
 
-			void Prepare()
+			void Prepare(Instruction* first)
 			{
 				for (auto& p : locations)
 				{
-					p = p->GetNext();
+					p = p ? p->GetNext() : first;
 				}
 			}
 

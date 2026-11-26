@@ -152,6 +152,10 @@ namespace HXSL
 		case NodeType_EnumItem: cast<EnumItem>(this)->ForEachExpr(cb, userdata); break;
 		case NodeType_BlockStatement: break;
 		case NodeType_ElseStatement: break;
+		case NodeType_DefaultCaseStatement: break;
+		case NodeType_BreakStatement: break;
+		case NodeType_ContinueStatement: break;
+		case NodeType_DiscardStatement: break;
 		default:
 			HXSL_ASSERT(false, "Unhandled ASTNode type in ForEachExpr.");
 			break;

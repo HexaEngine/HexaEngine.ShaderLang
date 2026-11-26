@@ -82,6 +82,7 @@ namespace HXSL
 		auto context = ASTContext::GetCurrentContext();
 		auto ptr = context->Alloc<CaseStatement>(TotalSizeToAlloc(statements.size()), span, expression);
 		ptr->storage.InitializeMove(ptr, statements);
+		REGISTER_CHILDREN_PTR(ptr, GetStatements());
 		return ptr;
 	}
 
@@ -98,6 +99,7 @@ namespace HXSL
 		auto context = ASTContext::GetCurrentContext();
 		auto ptr = context->Alloc<DefaultCaseStatement>(TotalSizeToAlloc(statements.size()), span);
 		ptr->storage.InitializeMove(ptr, statements);
+		REGISTER_CHILDREN_PTR(ptr, GetStatements());
 		return ptr;
 	}
 
@@ -114,6 +116,8 @@ namespace HXSL
 		auto context = ASTContext::GetCurrentContext();
 		auto ptr = context->Alloc<SwitchStatement>(TotalSizeToAlloc(cases.size(), attributes.size()), span, expression, defaultCase);
 		ptr->storage.InitializeMove(ptr, cases, attributes);
+		REGISTER_CHILDREN_PTR(ptr, GetCases());
+		REGISTER_CHILDREN_PTR(ptr, GetAttributes());
 		return ptr;
 	}
 

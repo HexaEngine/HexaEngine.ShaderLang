@@ -63,7 +63,7 @@ namespace HXSL
 		{
 			if (location == INVALID_JUMP_LOCATION_PTR)
 			{
-				location = &container.back();
+				location = container.empty() ? nullptr : &container.back();
 			}
 			jumpTable.SetLocation(label, location);
 		}
@@ -73,7 +73,7 @@ namespace HXSL
 			return jumpTable.Allocate(location);
 		}
 
-		ILLabel MakeJumpLocationFromCurrent() { return jumpTable.Allocate(&container.back()); }
+		ILLabel MakeJumpLocationFromCurrent() { return jumpTable.Allocate(container.empty() ? nullptr : &container.back()); }
 
 	public:
 		ILExpressionBuilder(ILContext* context, ILMetadataBuilder& metaBuilder, ILContainer& container, JumpTable& jumpTable)
@@ -86,9 +86,9 @@ namespace HXSL
 
 		bool IsInlineable(Expression* expr, Operand*& opOut);
 		void ReadVar(Expression* target, ILVarId varOut);
-		void WriteVar(Expression* target, Operand* varIn);
+		void WriteVar(Expression* target, Operand* varIn, ResultInstr* producer = nullptr);
 		ILVariable& MemberAccess(Expression* expr, bool& isAddress);
-		void FunctionCall(FunctionCallExpression* expr);
+		void EmitCall(FunctionOverload* function, ILVarId result, const Span<Operand*>& arguments);
 		void OperatorCall(OperatorOverload* op, Operand* left, Operand* right, ILVarId result);
 		void OperatorCall(BinaryExpression* binary, Operand* left, Operand* right, ILVarId result)
 		{

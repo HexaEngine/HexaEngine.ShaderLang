@@ -357,14 +357,15 @@ namespace HXSL
 		void ForEachChild(ASTConstChildCallback cb, void* userdata) const;
 	};
 
-	class CaseStatement : public StatementContainer, public IHasExpressions
+	class CaseStatement : public ASTNode, public IHasExpressions, public TrailingObjects<CaseStatement, ASTNode*>
 	{
 		friend class ASTContext;
 	private:
 		Expression* expression;
+		TrailingObjStorage<CaseStatement, uint32_t> storage;
 
 		CaseStatement(const TextSpan& span, Expression* expression)
-			: StatementContainer(span, ID),
+			: ASTNode(span, ID),
 			expression(expression)
 		{
 			REGISTER_CHILD(expression);
@@ -376,6 +377,7 @@ namespace HXSL
 		static CaseStatement* Create(const TextSpan& span, Expression* expression, uint32_t numStatements);
 
 		DEFINE_GET_SET_MOVE_CHILD(Expression*, Expression, expression);
+		DEFINE_TRAILING_OBJ_SPAN_GETTER(GetStatements, 0, storage);
 
 		std::string DebugName() const
 		{

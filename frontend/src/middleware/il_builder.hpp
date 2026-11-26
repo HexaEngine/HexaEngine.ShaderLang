@@ -11,10 +11,10 @@ namespace HXSL
 {
 	struct ILBlockFrame
 	{
-		BlockStatement* block;
+		Span<ASTNode*> statements;
 		size_t index;
 
-		ILBlockFrame(BlockStatement* block, size_t index) : block(block), index(index) {}
+		ILBlockFrame(Span<ASTNode*> statements, size_t index) : statements(statements), index(index) {}
 	};
 
 	struct ILStatementFrame
@@ -84,6 +84,7 @@ namespace HXSL
 		ILFrameType_DoWhileStatement,
 		ILFrameType_ForStatement,
 		ILFrameType_SetLocation,
+		ILFrameType_EndSwitch,
 	};
 
 	struct ILFrame
@@ -100,7 +101,7 @@ namespace HXSL
 			ILLabel location;
 		};
 
-		ILFrame(BlockStatement* block, size_t index = 0) : block(ILBlockFrame(block, index)), type(ILFrameType_Block)
+		ILFrame(BlockStatement* block, size_t index = 0) : block(block->GetStatements(), index), type(ILFrameType_Block)
 		{
 		}
 
@@ -124,7 +125,9 @@ namespace HXSL
 		{
 		}
 
-		ILFrame(ILLabel location) : location(location), type(ILFrameType_SetLocation) {}
+		ILFrame(Span<ASTNode*> statements) : block(statements, 0), type(ILFrameType_Block) {}
+
+		ILFrame(ILLabel location, ILFrameType type = ILFrameType_SetLocation) : location(location), type(type) {}
 
 		ILFrame(ILFrameType type) : location(0), type(type) {}
 
@@ -160,7 +163,7 @@ namespace HXSL
 
 		void MappingStart()
 		{
-			mappingStarts.push(&container.back());
+			mappingStarts.push(container.empty() ? nullptr : &container.back());
 		}
 
 		void MappingEnd(const TextSpan& span, Instruction* start = nullptr, Instruction* end = nullptr)
@@ -172,11 +175,13 @@ namespace HXSL
 			}
 			if (end == nullptr)
 			{
-				end = &container.back();
+				end = container.empty() ? nullptr : &container.back();
 			}
 
+			if (start == end) return;
+
 			auto location = allocator->Alloc<TextSpan>(span);
-			auto current = start->GetNext();
+			auto current = start ? start->GetNext() : &container.front();
 			while (current)
 			{
 				current->SetLocation(location);
@@ -233,7 +238,7 @@ namespace HXSL
 		{
 			if (location == INVALID_JUMP_LOCATION_PTR)
 			{
-				location = &container.back();
+				location = container.empty() ? nullptr : &container.back();
 			}
 			jumpTable.SetLocation(label, location);
 		}
@@ -243,7 +248,7 @@ namespace HXSL
 			return jumpTable.Allocate(location);
 		}
 
-		ILLabel MakeJumpLocationFromCurrent() { return jumpTable.Allocate(&container.back()); }
+		ILLabel MakeJumpLocationFromCurrent() { return jumpTable.Allocate(container.empty() ? nullptr : &container.back()); }
 
 		ILVarId TraverseExpression(Expression* expr, ILVarId outRegister = INVALID_VARIABLE) { return exprBuilder.TraverseExpression(expr, outRegister); }
 		bool TraverseStatement(ASTNode* statement);
