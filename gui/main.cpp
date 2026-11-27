@@ -34,6 +34,7 @@ namespace
 		std::string output = "shader.hlib";
 		std::string entryPoint;
 		bool inlineExtern = false;
+		bool disableOptimizer = false;
 	};
 
 	struct Report
@@ -349,6 +350,7 @@ namespace
 			HXSL::SetLocale("en_US");
 			HXSL::OptionCollection options;
 			options.Set<HXSL::Backend::InlinerInlineExtern>(request.inlineExtern);
+			options.Set<HXSL::Backend::OptimizerDisable>(request.disableOptimizer);
 			HXSL::Compiler compiler(options);
 			auto entryPoint = Trim(request.entryPoint);
 			compiler.SetEntryPoint(entryPoint);
@@ -559,6 +561,8 @@ namespace
 			ImGui::InputTextWithHint("##EntryPoint", "Optional", &request.entryPoint);
 			ImGui::Checkbox("Inline external functions", &request.inlineExtern);
 			ImGui::SetItemTooltip("%s", HXSL::Backend::InlinerInlineExtern::Description.data());
+			ImGui::Checkbox("Disable optimizer", &request.disableOptimizer);
+			ImGui::SetItemTooltip("%s", HXSL::Backend::OptimizerDisable::Description.data());
 
 			ImGui::Spacing();
 			ImGui::BeginDisabled(editor.IsDirty());
