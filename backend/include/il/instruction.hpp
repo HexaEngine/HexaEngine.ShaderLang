@@ -17,85 +17,83 @@ namespace HXSL
 	{
 		enum ILOpCode : uint16_t
 		{
-			OpCode_Noop,			// nop
-			OpCode_StackAlloc,		// <dst> alloca <type_id>
-			OpCode_Zero,			// <dst> zero <src>
-			OpCode_Store,			// sta <src/imm> <dst>
-			OpCode_Load,			// <dst> lda <src>
-			OpCode_OffsetAddress,	// <dst> offs <src>, <type_id::field_id>
-			OpCode_AddressOf,		// <dst> addr <src>
-			OpCode_Push,			// push <src>
-			OpCode_Pop,				// <dst> pop
-			OpCode_Move,			// <dst> mov <src/imm>
+			OpCode_Noop,			// nop — Does nothing.
+			OpCode_StackAlloc,		// <dst> alloca <type_id> — Allocates stack storage for a value of the given type and returns its address.
+			OpCode_Zero,			// <dst> zero <type_id> — Produces a zero value of the destination type.
+			OpCode_Store,			// sta <dst>, <src/imm> — Writes a value through the destination address.
+			OpCode_Load,			// <dst> lda <src> — Reads a value through the source address.
+			OpCode_OffsetAddress,	// <dst> offs <src>, <type_id::field_id> — Computes the address of the specified field from the base address.
+			OpCode_AddressOf,		// <dst> addr <src> — Gets the address of the source variable.
+			OpCode_Move,			// <dst> mov <src/imm> — Copies a value to the destination.
 
-			OpCode_Return,			// ret <src/imm/void>
+			OpCode_Return,			// ret <src/imm/void> — Returns from the current function with an optional value.
 
-			OpCode_LoadParam,		// <dst> ldarg <param_id>
+			OpCode_LoadParam,		// <dst> ldarg <param_id> — Loads the value of the indexed function parameter.
 
-			OpCode_StoreRefParam,	// <param_id> strefarg <src>
-			OpCode_LoadRefParam,	// <dst> ldrefarg <param_id>
+			OpCode_StoreRefParam,	// <param_id> strefarg <src> — Writes a value through the indexed reference parameter.
+			OpCode_LoadRefParam,	// <dst> ldrefarg <param_id> — Reads a value through the indexed reference parameter.
 
-			OpCode_Call,			// <dst> call <func_id> <args...>
+			OpCode_Call,			// <dst> call <func_id> <args...> — Calls a function with the listed arguments and optionally stores its result.
 
-			OpCode_Jump,			// jmp <label>
-			OpCode_JumpZero,		// jz <label>, <condition>
-			OpCode_JumpNotZero,		// jnz <label>, <condition>
+			OpCode_Jump,			// jmp <label> — Transfers control to the target label.
+			OpCode_JumpZero,		// jz <label>, <condition> — Transfers control to the target label if the condition is zero.
+			OpCode_JumpNotZero,		// jnz <label>, <condition> — Transfers control to the target label if the condition is nonzero.
 
-			OpCode_Cast,			// <dst> cast <src/imm>
+			OpCode_Cast,			// <dst> cast <src/imm> — Converts the source value to the destination type.
 
-			OpCode_Discard,			// discard
+			OpCode_Discard,			// discard — Terminates the current shader invocation.
 
-			OpCode_Add,					// <dst> add  <src/imm> <src/imm>
-			OpCode_Subtract,			// <dst> sub  <src/imm> <src/imm>
-			OpCode_Multiply,			// <dst> mul  <src/imm> <src/imm>
-			OpCode_Divide,				// <dst> div  <src/imm> <src/imm>
-			OpCode_Modulus,				// <dst> rem  <src/imm> <src/imm>
-			OpCode_BitwiseShiftLeft,	// <dst> bls  <src/imm> <src/imm>
-			OpCode_BitwiseShiftRight,	// <dst> brs  <src/imm> <src/imm>
-			OpCode_AndAnd,				// <dst> land <src/imm> <src/imm>
-			OpCode_OrOr,				// <dst> lor  <src/imm> <src/imm>
-			OpCode_BitwiseAnd,			// <dst> and  <src/imm> <src/imm>
-			OpCode_BitwiseOr,			// <dst> or   <src/imm> <src/imm>
-			OpCode_BitwiseXor,			// <dst> xor  <src/imm> <src/imm>
-			OpCode_LessThan,			// <dst> lt   <src/imm> <src/imm>
-			OpCode_LessThanOrEqual,		// <dst> ltq  <src/imm> <src/imm>
-			OpCode_GreaterThan,			// <dst> gt   <src/imm> <src/imm>
-			OpCode_GreaterThanOrEqual,	// <dst> gtq  <src/imm> <src/imm>
-			OpCode_Equal,				// <dst> eq   <src/imm> <src/imm>
-			OpCode_NotEqual,			// <dst> neq  <src/imm> <src/imm>
+			OpCode_Add,					// <dst> add  <src/imm> <src/imm> — Adds the two operands.
+			OpCode_Subtract,			// <dst> sub  <src/imm> <src/imm> — Subtracts the right operand from the left.
+			OpCode_Multiply,			// <dst> mul  <src/imm> <src/imm> — Multiplies the two operands.
+			OpCode_Divide,				// <dst> div  <src/imm> <src/imm> — Divides the left operand by the right.
+			OpCode_Modulus,				// <dst> rem  <src/imm> <src/imm> — Computes the remainder of dividing the left operand by the right.
+			OpCode_BitwiseShiftLeft,	// <dst> bls  <src/imm> <src/imm> — Shifts the left operand left by the right operand.
+			OpCode_BitwiseShiftRight,	// <dst> brs  <src/imm> <src/imm> — Shifts the left operand right by the right operand.
+			OpCode_AndAnd,				// <dst> land <src/imm> <src/imm> — Computes the logical AND of the two operand values.
+			OpCode_OrOr,				// <dst> lor  <src/imm> <src/imm> — Computes the logical OR of the two operand values.
+			OpCode_BitwiseAnd,			// <dst> and  <src/imm> <src/imm> — Computes the bitwise AND of the two operands.
+			OpCode_BitwiseOr,			// <dst> or   <src/imm> <src/imm> — Computes the bitwise OR of the two operands.
+			OpCode_BitwiseXor,			// <dst> xor  <src/imm> <src/imm> — Computes the bitwise XOR of the two operands.
+			OpCode_LessThan,			// <dst> lt   <src/imm> <src/imm> — Tests whether the left operand is less than the right.
+			OpCode_LessThanOrEqual,		// <dst> ltq  <src/imm> <src/imm> — Tests whether the left operand is less than or equal to the right.
+			OpCode_GreaterThan,			// <dst> gt   <src/imm> <src/imm> — Tests whether the left operand is greater than the right.
+			OpCode_GreaterThanOrEqual,	// <dst> gtq  <src/imm> <src/imm> — Tests whether the left operand is greater than or equal to the right.
+			OpCode_Equal,				// <dst> eq   <src/imm> <src/imm> — Tests whether the two operands are equal.
+			OpCode_NotEqual,			// <dst> neq  <src/imm> <src/imm> — Tests whether the two operands differ.
 
-			OpCode_Increment,			// <dst> inc  <src>
-			OpCode_Decrement,			// <dst> dec  <src>
-			OpCode_LogicalNot,			// <dst> lnot <src>
-			OpCode_BitwiseNot,			// <dst> not  <src>
-			OpCode_Negate,				// <dst> neg  <src>
+			OpCode_Increment,			// <dst> inc  <src> — Adds one to the source value.
+			OpCode_Decrement,			// <dst> dec  <src> — Subtracts one from the source value.
+			OpCode_LogicalNot,			// <dst> lnot <src> — Tests whether the source value is false.
+			OpCode_BitwiseNot,			// <dst> not  <src> — Inverts every bit of the source value.
+			OpCode_Negate,				// <dst> neg  <src> — Computes the arithmetic negation of the source value.
 
-			OpCode_VecExtract,			// <dst> v_extr <src> <imm>
-			OpCode_VecSetX,				// <dst> v_setx <src> <src/imm>
-			OpCode_VecSetY,				// <dst> v_sety <src> <src/imm>
-			OpCode_VecSetZ,				// <dst> v_setz <src> <src/imm>
-			OpCode_VecSetW,				// <dst> v_setw <src> <src/imm>
+			OpCode_VecExtract,			// <dst> v_extr <src> <imm> — Extracts the vector component at the given index.
+			OpCode_VecSetX,				// <dst> v_setx <src> <src/imm> — Returns the vector with its X component replaced.
+			OpCode_VecSetY,				// <dst> v_sety <src> <src/imm> — Returns the vector with its Y component replaced.
+			OpCode_VecSetZ,				// <dst> v_setz <src> <src/imm> — Returns the vector with its Z component replaced.
+			OpCode_VecSetW,				// <dst> v_setw <src> <src/imm> — Returns the vector with its W component replaced.
 
-			OpCode_BroadcastVec,		// <dst> vec_bcast <src>
+			OpCode_BroadcastVec,		// <dst> vec_bcast <src> — Replicates a scalar into every component of the destination vector.
 
-			OpCode_VecSwizzle,			// <dst> vec_swiz <src> <imm>
+			OpCode_VecSwizzle,			// <dst> vec_swiz <src> <imm> — Selects and orders vector components according to the encoded mask.
 
-			OpCode_VecAdd,				// <dst> vec_add <src> <src/imm>
-			OpCode_VecSubtract,			// <dst> vec_sub <src> <src/imm>
-			OpCode_VecMultiply,			// <dst> vec_mul <src> <src/imm>
-			OpCode_VecDivide,			// <dst> vec_div <src> <src/imm>
+			OpCode_VecAdd,				// <dst> vec_add <src> <src/imm> — Adds values component-wise.
+			OpCode_VecSubtract,			// <dst> vec_sub <src> <src/imm> — Subtracts values component-wise.
+			OpCode_VecMultiply,			// <dst> vec_mul <src> <src/imm> — Multiplies values component-wise.
+			OpCode_VecDivide,			// <dst> vec_div <src> <src/imm> — Divides values component-wise.
 
-			OpCode_VecFusedMultiplyAdd,	// <dst> vec_fma <src> <src/imm>
+			OpCode_VecFusedMultiplyAdd,	// <dst> vec_fma <a> <b> <c> — Computes a * b + c component-wise with one rounding.
 
-			OpCode_VecDot,				// <dst> vec_dot <src> <src>
-			OpCode_VecCross,			// <dst> vec_crs <src> <src>
+			OpCode_VecDot,				// <dst> vec_dot <src> <src> — Computes the scalar dot product of two vectors.
+			OpCode_VecCross,			// <dst> vec_crs <src> <src> — Computes the cross product of two vectors.
 
-			OpCode_VecSaturate,			// <dst> vec_sat <src>
+			OpCode_VecSaturate,			// <dst> vec_sat <src> — Clamps each component to the range [0, 1].
 
-			OpCode_VecClamp,			// <dst> vec_clamp <src> <src> <src>
-			OpCode_VecLerp,				// <dst> vec_lerp  <src> <src> <src/imm>
+			OpCode_VecClamp,			// <dst> vec_clamp <src> <src> <src> — Clamps each component between the supplied lower and upper bounds.
+			OpCode_VecLerp,				// <dst> vec_lerp  <src> <src> <src/imm> — Linearly interpolates between two vectors using the supplied weight.
 
-			OpCode_Phi = std::numeric_limits<std::underlying_type_t<ILOpCode>>::max(),				// <dst> phi <phi_id> not a real instruction
+			OpCode_Phi = std::numeric_limits<std::underlying_type_t<ILOpCode>>::max(),				// <dst> phi <phi_id> — SSA pseudo-instruction that selects the incoming value for the predecessor edge taken.
 		};
 
 		inline static bool IsBasic(ILOpCode opcode)

@@ -47,6 +47,10 @@ namespace Test
 
 	float main(float pos : SV_POSITION) : SV_TARGET
 	{
+        if (1 > 2)
+        {
+            return 11;
+        }
 		return test(pos);
 	}
 }

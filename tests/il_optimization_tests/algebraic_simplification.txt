@@ -9,3 +9,37 @@ namespace Test
     %var0_0: int = ldarg 0
     ret %var0_0: int
 }
+#case
+#in
+namespace Test
+{
+    int main()
+    {
+        if (2 > 1)
+        {
+            return 11;
+        }
+        return 22;
+    }
+}
+#il
+{
+    ret 11
+}
+#case
+#in
+namespace Test
+{
+    int main()
+    {
+        if (1 > 2)
+        {
+            return 11;
+        }
+        return 22;
+    }
+}
+#il
+{
+    ret 22
+}

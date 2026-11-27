@@ -20,8 +20,6 @@ namespace HXSL
 			case OpCode_Load: return "lda";
 			case OpCode_OffsetAddress: return "offs";
 			case OpCode_AddressOf: return "addr";
-			case OpCode_Push: return "push";
-			case OpCode_Pop: return "pop";
 			case OpCode_Move: return "mov";
 			case OpCode_Cast: return "cast";
 			case OpCode_Return: return "ret";
