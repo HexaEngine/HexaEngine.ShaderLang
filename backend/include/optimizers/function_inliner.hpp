@@ -20,6 +20,7 @@ namespace HXSL
 				dense_map<ILVarId, ILVarId> varIdMap;
 				dense_map<ILVarId, ILVarId> baseVarMap;
 				dense_map<ILLabel, ILLabel> blockMap;
+				std::vector<PhiInstr*> clonedPhis;
 				ILVarId returnVarId;
 				std::vector<ILVarId> returnVars;
 				BasicBlock* exitNode;

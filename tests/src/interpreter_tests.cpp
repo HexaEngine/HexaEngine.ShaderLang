@@ -99,6 +99,11 @@ namespace
 		CheckInterpreterFixture("ternary.txt", false);
 	}
 
+	TEST(InlinerTest, ExecutesInlinedLoop)
+	{
+		CheckInterpreterFixture("inlined_loop.txt", true);
+	}
+
 	TEST(CustomOperatorTest, ExecutesInlinedCustomOperators)
 	{
 		CheckInterpreterFixture("custom_operators.txt", true);

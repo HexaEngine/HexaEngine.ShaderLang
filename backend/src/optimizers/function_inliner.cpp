@@ -143,6 +143,13 @@ namespace HXSL
 				ILVarId newVarId = RemapVarId(varId);
 				resInstr->SetResult(newVarId);
 			}
+			if (auto* phi = dyn_cast<PhiInstr>(clonedInstr))
+			{
+				// A loop phi can read a value defined in a block we have yet to clone.
+				clonedPhis.push_back(phi);
+				block->InsertInstr(insertTarget, clonedInstr);
+				return;
+			}
 
 			for (auto& op : clonedInstr->GetOperands())
 			{
@@ -214,6 +221,17 @@ namespace HXSL
 				{
 					ctx.CloneInstruction(instr, targetBlock, targetPosition);
 				}
+			}
+			for (auto* phi : ctx.clonedPhis)
+			{
+				for (auto* operand : phi->GetOperands())
+				{
+					auto* var = cast<Variable>(operand);
+					auto it = ctx.varIdMap.find(var->varId);
+					HXSL_ASSERT(it != ctx.varIdMap.end(), "Phi input has no mapping while inlining.");
+					var->varId = it->second;
+				}
+				callerMetadata.phiNodes.push_back(phi);
 			}
 			if (ctx.multiBlockMode && ctx.returnVars.size() > 0)
 			{
