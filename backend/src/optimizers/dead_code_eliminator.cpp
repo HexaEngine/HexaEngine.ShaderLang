@@ -46,7 +46,7 @@ namespace HXSL
 			changed = false;
 			usedVars.clear();
 
-			for (auto& phi : metadata.phiNodes)
+			for (auto& phi : metadata.GetPhiNodes())
 			{
 				for (auto& p : phi->GetOperands())
 				{

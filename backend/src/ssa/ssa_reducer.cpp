@@ -79,7 +79,7 @@ namespace HXSL
 
 		void SSAReducer::Reduce()
 		{
-			if (metadata.phiNodes.empty())
+			if (metadata.GetPhiNodes().empty())
 			{
 				Traverse();
 				return;
@@ -87,7 +87,7 @@ namespace HXSL
 
 			// Keep the existing mappings for sources that also participate in a mixed phi.
 			std::vector<bool> mixedSources(metadata.variables.size());
-			for (auto phi : metadata.phiNodes)
+			for (auto phi : metadata.GetPhiNodes())
 			{
 				if (IsSourceVariablePhi(*phi)) continue;
 
@@ -100,7 +100,7 @@ namespace HXSL
 				}
 			}
 
-			for (auto phi : metadata.phiNodes)
+			for (auto phi : metadata.GetPhiNodes())
 			{
 				auto result = phi->GetResult();
 				if (IsSourceVariablePhi(*phi) && !mixedSources[result.id()])

@@ -65,7 +65,7 @@ namespace HXSL
 			auto& var = globalMetadata.variables[varId.id()];
 			auto incomingCount = node.NumPredecessors();
 			auto instr = node.InsertInstr(node.begin(), PhiInstr(context->allocator, var, incomingCount));
-			globalMetadata.phiNodes.push_back(instr);
+			globalMetadata.AddPhiNode(instr);
 		}
 
 		void SSABuilder::Build()

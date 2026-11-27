@@ -33,7 +33,7 @@ namespace HXSL
 
 		void Write(Stream* stream) const
 		{
-			stream->WriteLittleEndian<uint32_t>(name.size());
+			stream->WriteLittleEndian<uint32_t>(static_cast<uint32_t>(name.size()));
 			stream->Write(name.c_str(), name.size());
 		}
 

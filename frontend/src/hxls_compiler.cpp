@@ -76,8 +76,10 @@ namespace HXSL
 
 		CompilationUnit* compilation = builder.Build();
 
-		ASTValidator validator = ASTValidator(logger);
+#if HXSL_DEBUG
+		ASTValidator validator = ASTValidator(logger); // this is just for debugging purposes to check if child parent relations are not broken.
 		validator.Validate(compilation);
+#endif
 
 		SemanticAnalyzer::InitializeSubSystems();
 		SemanticAnalyzer analyzer = SemanticAnalyzer(logger, compilation, references);

@@ -175,7 +175,7 @@ namespace HXSL
 			{
 				auto* target = call->GetFunction();
 				target->funcId = caller->GetContext()->GetMetadata().RegFunc(target->funcId->func);
-				target->funcId->callSites.push_back(call);
+				target->funcId->AddCallSite(call);
 			}
 			block->InsertInstr(insertTarget, clonedInstr);
 		}
@@ -231,7 +231,7 @@ namespace HXSL
 					HXSL_ASSERT(it != ctx.varIdMap.end(), "Phi input has no mapping while inlining.");
 					var->varId = it->second;
 				}
-				callerMetadata.phiNodes.push_back(phi);
+				callerMetadata.AddPhiNode(phi);
 			}
 			if (ctx.multiBlockMode && ctx.returnVars.size() > 0)
 			{
@@ -243,7 +243,7 @@ namespace HXSL
 				{
 					phi->GetOperands()[i] = exitNode->GetParent()->Alloc<Variable>(returnVars[i]);
 				}
-				caller->metadata.phiNodes.push_back(phi);
+				caller->metadata.AddPhiNode(phi);
 			}
 			else
 			{
@@ -394,7 +394,7 @@ namespace HXSL
 					auto calls = metadata.functions;
 					for (auto* call : calls)
 					{
-						if (call->callSites.empty()) continue;
+						if (!call->HasCallSites()) continue;
 						auto* calleeLayout = call->func;
 						size_t calleeNode = callGraph.GetIndex(calleeLayout);
 						size_t calleeScc = nodes[calleeNode]->GetSCCIndex();
@@ -411,10 +411,11 @@ namespace HXSL
 							continue;
 						}
 
-						std::vector<CallInstr*> sites;
-						sites.swap(call->callSites);
+						auto& callSites = call->GetCallSites();
+						std::vector<CallInstr*> sites(callSites.begin(), callSites.end());
+						call->ClearCallSites();
 						InlineAtAllSites(callerLayout, calleeLayout, sites);
-						if (call->callSites.empty())
+						if (!call->HasCallSites())
 						{
 							metadata.RemoveFunc(call);
 						}

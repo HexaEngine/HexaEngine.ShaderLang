@@ -112,15 +112,22 @@ namespace HXSL
 
 		class ILFuncCallMetadata
 		{
+			std::vector<CallInstr*> callSites;
+
 		public:
 			using ILFuncCallId = uint32_t;
 			ILFuncCallId id;
 			FunctionLayout* func;
-			std::vector<CallInstr*> callSites;
 
 			ILFuncCallMetadata(ILFuncCallId id, FunctionLayout* func) : id(id), func(func)
 			{
 			}
+
+			bool HasCallSites() const noexcept { return !callSites.empty(); }
+			void AddCallSite(CallInstr* call) { callSites.push_back(call); }
+			void RemoveCallSite(CallInstr* call) { std::erase(callSites, call); }
+			void ClearCallSites() noexcept { callSites.clear(); }
+			const std::vector<CallInstr*>& GetCallSites() const noexcept { return callSites; }
 		};
 
 		struct PhiMetadata
@@ -158,8 +165,10 @@ namespace HXSL
 			std::vector<ILFuncCall> functions;
 			dense_map<FunctionLayout*, ILFuncCall> funcMap;
 
+		private:
 			std::vector<PhiInstr*> phiNodes;
 
+		public:
 			ILMetadata(BumpAllocator& allocator) : allocator(allocator)
 			{
 			}
@@ -199,11 +208,19 @@ namespace HXSL
 				phiNodes.clear();
 			}
 
+			const std::vector<PhiInstr*>& GetPhiNodes() const noexcept { return phiNodes; }
+			void AddPhiNode(PhiInstr* phi) { phiNodes.push_back(phi); }
+
+			void RemovePhiNode(PhiInstr* phi)
+			{
+				std::erase(phiNodes, phi);
+			}
+
 			void RemoveFunc(ILFuncCall funcCall)
 			{
 				auto id = funcCall->id;
 				auto idx = static_cast<size_t>(id);
-				funcCall->callSites.clear();
+				funcCall->ClearCallSites();
 				for (size_t i = idx + 1; i < functions.size(); ++i)
 				{
 					functions[i]->id--;

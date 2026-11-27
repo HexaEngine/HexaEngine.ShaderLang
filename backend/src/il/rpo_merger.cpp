@@ -88,7 +88,7 @@ namespace HXSL
 						auto func = callInstr->GetFunction();
 						auto newFunc = dstMetadata.RegFunc(func->funcId->func);
 						func->funcId = newFunc;
-						newFunc->callSites.push_back(callInstr);
+						newFunc->AddCallSite(callInstr);
 					}
 
 					for (auto& operand : clonedInstr->GetOperands())

@@ -172,7 +172,7 @@ namespace HXSL
 				auto& inputs = phi->GetOperands();
 				if (inputs.size() == 2)
 				{
-					std::erase(metadata.phiNodes, phi);
+					metadata.RemovePhiNode(phi);
 					block.ReplaceInstrO<MoveInstr>(phi, phi->GetResult(), inputs[1 - slot]);
 				}
 				else if (inputs.size() > 2)

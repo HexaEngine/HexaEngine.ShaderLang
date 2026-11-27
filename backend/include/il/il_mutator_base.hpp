@@ -22,7 +22,7 @@ namespace HXSL
 				{
 					if (auto* call = dyn_cast<CallInstr>(instr))
 					{
-						std::erase(call->GetFunction()->funcId->callSites, call);
+						call->GetFunction()->funcId->RemoveCallSite(call);
 					}
 					node.RemoveInstr(instr);
 				}

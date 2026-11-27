@@ -22,7 +22,7 @@ namespace HXSL
 					{
 						auto* target = call->GetFunction();
 						target->funcId = metadata.RegFunc(target->funcId->func);
-						target->funcId->callSites.push_back(call);
+						target->funcId->AddCallSite(call);
 					}
 				}
 			}

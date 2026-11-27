@@ -84,11 +84,11 @@ namespace HXSL
             {
                 if (auto* phi = dyn_cast<PhiInstr>(&instr))
                 {
-                    std::erase(metadata.phiNodes, phi);
+                    metadata.RemovePhiNode(phi);
                 }
                 if (auto* call = dyn_cast<CallInstr>(&instr))
                 {
-                    std::erase(call->GetFunction()->funcId->callSites, call);
+                    call->GetFunction()->funcId->RemoveCallSite(call);
                 }
             }
             cfg.RemoveNode(id);

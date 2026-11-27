@@ -139,7 +139,7 @@ namespace HXSL
 		{
 			call->GetArgument(i) = arguments[i];
 		}
-		metadata->callSites.push_back(call);
+		metadata->AddCallSite(call);
 	}
 
 	void ILExpressionBuilder::OperatorCall(OperatorOverload* op, Operand* left, Operand* right, ILVarId result)
