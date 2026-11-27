@@ -1,0 +1,59 @@
+#case
+#in
+namespace EnergySimulation
+{
+	int clampCharge(int charge)
+	{
+		if (charge < 0)
+		{
+			return 0;
+		}
+		if (charge > 100)
+		{
+			return 100;
+		}
+		return charge;
+	}
+
+	int solarInput(int step)
+	{
+		int phase = step % 6;
+		if (phase < 3)
+		{
+			return 6 + phase * 4;
+		}
+		return 4;
+	}
+
+	int powerDemand(int charge)
+	{
+		if (charge < 20)
+		{
+			return 3;
+		}
+		if (charge > 75)
+		{
+			return 10;
+		}
+		return 5;
+	}
+
+	int advanceCharge(int charge, int step)
+	{
+		int supplied = solarInput(step);
+		int consumed = powerDemand(charge);
+		return clampCharge(charge + supplied - consumed);
+	}
+
+	int main(int initialCharge, int steps)
+	{
+		int charge = clampCharge(initialCharge);
+		for (int step = 0; step < steps; step++)
+		{
+			charge = advanceCharge(charge, step);
+		}
+		return charge;
+	}
+}
+#run
+24 6 36

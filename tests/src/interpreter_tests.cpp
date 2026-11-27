@@ -89,6 +89,11 @@ namespace
 		CheckInterpreterFixture("loops.txt", GetParam());
 	}
 
+	TEST_P(InterpreterTest, ExecutesEnergySimulationLoop)
+	{
+		CheckInterpreterFixture("energy_simulation.txt", GetParam());
+	}
+
 	TEST_P(InterpreterTest, ExecutesScalarExpressions)
 	{
 		CheckInterpreterFixture("scalar_expressions.txt", GetParam());
