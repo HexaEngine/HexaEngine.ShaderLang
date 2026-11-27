@@ -19,6 +19,9 @@ namespace HXSL
 		protected:
 			ILContext* context;
 			bool changed = false;
+			bool prunedBranch = false;
+
+			void RemoveUnreachableBlocks();
 			void DiscardInstr(Instruction& instr) override
 			{
 				ILMutatorBase::DiscardInstr(instr);

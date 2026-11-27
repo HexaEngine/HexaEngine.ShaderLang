@@ -9,8 +9,6 @@ namespace HXSL
 	{
 	class AlgebraicSimplifier : public ILOptimizerPass, CFGVisitor<EmptyCFGContext>
 	{
-		bool prunedBranch = false;
-		void RemoveUnreachableBlocks();
 		void Visit(size_t index, BasicBlock& node, EmptyCFGContext& context) override;
 
 	public:
