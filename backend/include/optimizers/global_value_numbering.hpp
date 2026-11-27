@@ -26,11 +26,11 @@ namespace HXSL
 
 			OptimizerPassResult Run() override
 			{
-				changed = false;
+				ClearState();
 				subExpressions.clear();
 				map.clear();
 				Traverse();
-				return changed ? OptimizerPassResult_Changed : OptimizerPassResult_None;
+				return HasChanged() ? OptimizerPassResult_Changed : OptimizerPassResult_None;
 			}
 		};
 	}

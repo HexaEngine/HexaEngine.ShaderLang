@@ -2,6 +2,15 @@
 
 namespace HXSL::Backend
 {
+	void ILOptimizerPass::FinishBranchPruning()
+	{
+		if (!HasPrunedBranch()) return;
+
+		RemoveUnreachableBlocks();
+		context->GetCFG().RebuildDomTree();
+		SetFlagsFlag(PassFlags::PrunedBranch, false);
+	}
+
 	void ILOptimizerPass::RemoveUnreachableBlocks()
 	{
 		auto& cfg = context->GetCFG();

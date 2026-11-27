@@ -38,15 +38,10 @@ namespace HXSL
 
     OptimizerPassResult AlgebraicSimplifier::Run()
     {
-        changed = false;
-        prunedBranch = false;
+        ClearState();
         Traverse();
-        if (prunedBranch)
-        {
-            RemoveUnreachableBlocks();
-            cfg.RebuildDomTree();
-        }
-        return changed ? OptimizerPassResult_Rerun : OptimizerPassResult_None;
+        FinishBranchPruning();
+        return HasChanged() ? OptimizerPassResult_Rerun : OptimizerPassResult_None;
     }
 
     void AlgebraicSimplifier::Visit(size_t index, BasicBlock& node, EmptyCFGContext& ctx)
@@ -60,17 +55,17 @@ namespace HXSL
                 auto& in = *cast<BinaryInstr>(&instr);
                 if (IsZero(in.GetLHS()) || IsZero(in.GetRHS()))
                 {
-                    ConvertMoveZero(context, in); changed = true;
+                    ConvertMoveZero(context, in); MarkChanged();
                 }
 
                 if (IsOne(in.GetLHS()))
                 {
-                    ConvertMoveRight(in); changed = true;
+                    ConvertMoveRight(in); MarkChanged();
                 }
 
                 if (IsOne(in.GetRHS()))
                 {
-                    ConvertMoveLeft(in); changed = true;
+                    ConvertMoveLeft(in); MarkChanged();
                 }
             }
             break;
@@ -79,24 +74,24 @@ namespace HXSL
                 auto& in = *cast<BinaryInstr>(&instr);
                 if (IsZero(in.GetLHS()))
                 {
-                    ConvertMoveZero(context, in); changed = true;
+                    ConvertMoveZero(context, in); MarkChanged();
                 }
                 if (IsZero(in.GetRHS()))
                 {
                     // TODO: add warning or error.
                     //instr.opcode = OpCode_Move;
                     //instr.GetRHS() = {};
-                    changed = true;
+                    MarkChanged();
                 }
 
                 if (IsOne(in.GetRHS()))
                 {
-                    ConvertMoveLeft(in); changed = true;
+                    ConvertMoveLeft(in); MarkChanged();
                 }
 
                 if (in.GetLHS() == in.GetRHS())
                 {
-                    ConvertMoveImm(context, in, Number(1)); changed = true;
+                    ConvertMoveImm(context, in, Number(1)); MarkChanged();
                 }
             }
             break;
@@ -105,15 +100,15 @@ namespace HXSL
                 auto& in = *cast<BinaryInstr>(&instr);
                 if (IsZero(in.GetLHS()))
                 {
-                    ConvertMoveRight(in); changed = true;
+                    ConvertMoveRight(in); MarkChanged();
                 }
                 if (IsZero(in.GetRHS()))
                 {
-                    ConvertMoveLeft(in); changed = true;
+                    ConvertMoveLeft(in); MarkChanged();
                 }
                 if (in.GetLHS() == in.GetRHS())
                 {
-                    ConvertMoveZero(context, in); changed = true;
+                    ConvertMoveZero(context, in); MarkChanged();
                 }
             }
             break;
@@ -122,17 +117,17 @@ namespace HXSL
                 auto& in = *cast<BinaryInstr>(&instr);
                 if (IsZero(in.GetLHS()))
                 {
-                    ConvertMoveRight(in); changed = true;
+                    ConvertMoveRight(in); MarkChanged();
                 }
                 else if (IsZero(in.GetRHS()))
                 {
-                    ConvertMoveLeft(in); changed = true;
+                    ConvertMoveLeft(in); MarkChanged();
                 }
                 else if (equals(in.GetLHS(), in.GetRHS()))
                 {
 					in.OverwriteOpCode(OpCode_Multiply);
 					in.GetRHS() = context->MakeConstant(Cast(in, in.GetResult(), Number(2)));
-					changed = true;
+					MarkChanged();
                 }
             }
             break;
@@ -141,7 +136,7 @@ namespace HXSL
                     auto& in = *cast<BinaryInstr>(&instr);
                     if (IsZero(in.GetLHS()))
                     {
-                        ConvertMoveZero(context, in); changed = true;
+                        ConvertMoveZero(context, in); MarkChanged();
                     }
                 }
                 break;
@@ -150,7 +145,7 @@ namespace HXSL
                     auto& in = *cast<BinaryInstr>(&instr);
                     if (IsZero(in.GetRHS()))
                     {
-                        ConvertMoveZero(context, in); changed = true;
+                        ConvertMoveZero(context, in); MarkChanged();
                     }
                 }
                 break;
@@ -159,7 +154,7 @@ namespace HXSL
                     auto& in = *cast<BinaryInstr>(&instr);
                     if (IsZero(in.GetRHS()))
                     {
-                        ConvertMoveLeft(in); changed = true;
+                        ConvertMoveLeft(in); MarkChanged();
                     }
                 }
                 break;
@@ -168,12 +163,12 @@ namespace HXSL
                     auto& in = *cast<BinaryInstr>(&instr);
                     if (IsZero(in.GetRHS()))
                     {
-                        ConvertMoveLeft(in); changed = true;
+                        ConvertMoveLeft(in); MarkChanged();
                     }
 
                     if (in.GetLHS() == in.GetRHS())
                     {
-                        ConvertMoveZero(context, in); changed = true;
+                        ConvertMoveZero(context, in); MarkChanged();
                     }
                 }
                 break;
@@ -200,8 +195,8 @@ namespace HXSL
 
                     node.ReplaceInstrNO<JumpInstr>(&jump, OpCode_Jump, ILLabel(surviving));
                     node.SetType(ControlFlowType_Unconditional);
-                    changed = true;
-                    prunedBranch = true;
+                    MarkChanged();
+                    MarkBranchPruned();
                     return;
                 }
                 case OpCode_AndAnd:
@@ -211,11 +206,11 @@ namespace HXSL
                     if (!immR) break;
                     if (immR->imm().ToBool())
                     {
-                        ConvertMoveLeft(in); changed = true;
+                        ConvertMoveLeft(in); MarkChanged();
                     }
                     else
                     {
-                        ConvertMoveZero(context, in); changed = true;
+                        ConvertMoveZero(context, in); MarkChanged();
                     }
                 }
                 break;

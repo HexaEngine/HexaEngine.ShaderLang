@@ -43,7 +43,7 @@ namespace HXSL
 
 		OptimizerPassResult DeadCodeEliminator::Run()
 		{
-			changed = false;
+			ClearState();
 			usedVars.clear();
 
 			for (auto& phi : metadata.GetPhiNodes())
@@ -55,7 +55,7 @@ namespace HXSL
 			}
 
 			Traverse();
-			return changed ? OptimizerPassResult_Changed : OptimizerPassResult_None;
+			return HasChanged() ? OptimizerPassResult_Changed : OptimizerPassResult_None;
 		}
 	}
 }

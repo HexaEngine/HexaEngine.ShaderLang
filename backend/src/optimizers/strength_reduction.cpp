@@ -11,7 +11,7 @@ namespace HXSL
 			auto opcode = instr.GetOpCode();
 			if (opcode == OpCode_Multiply && IsTwo(instr.GetRHS()))
 			{
-				changed = true;
+				MarkChanged();
 				instr.OverwriteOpCode(OpCode_Add);
 				instr.GetRHS() = instr.GetLHS();
 				return;
@@ -44,13 +44,13 @@ namespace HXSL
 
 			if (opcode == OpCode_Multiply)
 			{
-				changed = true;
+				MarkChanged();
 				instr.OverwriteOpCode(OpCode_BitwiseShiftLeft);
 				instr.GetRHS() = context->MakeConstant(Cast(instr, instr.GetResult(), shiftNum));
 			}
 			else if (opcode == OpCode_Divide)
 			{
-				changed = true;
+				MarkChanged();
 				instr.OverwriteOpCode(OpCode_BitwiseShiftRight);
 				instr.GetRHS() = context->MakeConstant(Cast(instr, instr.GetResult(), shiftNum));
 			}

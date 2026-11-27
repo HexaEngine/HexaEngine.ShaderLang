@@ -11,7 +11,7 @@ namespace HXSL
 				auto it = map.find(var->varId);
 				if (it != map.end())
 				{
-					op = context->MakeVariable(it->second); changed = true;
+					op = context->MakeVariable(it->second); MarkChanged();
 				}
 			}
 		}

@@ -20,10 +20,10 @@ namespace HXSL
 
 			OptimizerPassResult Run() override
 			{
-				changed = false;
+				ClearState();
 				definitions.clear();
 				Traverse();
-				return changed ? OptimizerPassResult_Changed : OptimizerPassResult_None;
+				return HasChanged() ? OptimizerPassResult_Changed : OptimizerPassResult_None;
 			}
 		};
 	}

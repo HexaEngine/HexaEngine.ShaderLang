@@ -9,8 +9,6 @@ namespace HXSL
 	{
 		class StrengthReduction : public ILOptimizerPass, CFGVisitor<EmptyCFGContext>
 		{
-			bool changed = false;
-
 			void Visit(size_t index, BasicBlock& node, EmptyCFGContext& context) override;
 
 			void MulDivReduce(BinaryInstr& instr);
@@ -24,9 +22,9 @@ namespace HXSL
 
 			OptimizerPassResult Run() override
 			{
-				changed = false;
+				ClearState();
 				Traverse();
-				return changed ? OptimizerPassResult_Changed : OptimizerPassResult_None;
+				return HasChanged() ? OptimizerPassResult_Changed : OptimizerPassResult_None;
 			}
 		};
 	}

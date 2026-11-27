@@ -12,12 +12,12 @@ namespace HXSL
 				auto it = constants.find(var->varId);
 				if (it != constants.end())
 				{
-					op = context->MakeConstant(it->second); changed = true;
+					op = context->MakeConstant(it->second); MarkChanged();
 				}
 				auto itr = varToVar.find(var->varId);
 				if (itr != varToVar.end())
 				{
-					op = context->MakeVariable(itr->second); changed = true;
+					op = context->MakeVariable(itr->second); MarkChanged();
 				}
 			}
 		}
