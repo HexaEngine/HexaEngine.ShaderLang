@@ -10,7 +10,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: int = ldarg 0
     discard
 }
@@ -25,15 +24,13 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: bool = ldarg 0
     %tmp0_0: bool = mov %var0_0: bool
-    jz #loc_2, %tmp0_0: bool
-loc_1:
+    jz #loc_0, %tmp0_0: bool
     %tmp0_1: int = mov 2
-    jmp #loc_3
-loc_2:
+    jmp #loc_1
+loc_0:
     %tmp0_1: int = mov 3
-loc_3:
+loc_1:
     ret %tmp0_1: int
 }

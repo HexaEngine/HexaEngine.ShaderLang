@@ -14,7 +14,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: Value = ldarg 0
     %tmp0_0: int = call operator +, %var0_0: Value, %var0_0: Value
     ret %tmp0_0: int
@@ -35,7 +34,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: Value = ldarg 0
     %tmp0_0: int = call operator -, %var0_0: Value
     ret %tmp0_0: int
@@ -56,7 +54,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: Value = ldarg 0
     %tmp0_0: int = call operator ++, %var0_0: Value
     %var0_0: Value = mov %tmp0_0: int
@@ -78,7 +75,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: Value = ldarg 0
     %tmp0_0: int = mov %var0_0: Value
     %tmp0_1: Value = call operator ++, %tmp0_0: int
@@ -103,7 +99,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: Value = ldarg 0
     %tmp0_0: Value = mov %var0_0: Value
     %tmp0_1: Value = call operator +, %tmp0_0: Value, %var0_0: Value
@@ -127,7 +122,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %var0_0: Value = ldarg 0
     %tmp0_0: int = call operator cast, %var0_0: Value
     ret %tmp0_0: int

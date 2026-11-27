@@ -6,6 +6,5 @@ namespace Test
 }
 #il
 {
-loc_0:
     ret 35
 }

@@ -1,5 +1,6 @@
 #include "il/il_code_blob.hpp"
 #include "il/rpo_merger.hpp"
+#include "il/jump_point_pruner.hpp"
 #include "il/il_encoding.hpp"
 
 namespace HXSL
@@ -16,6 +17,8 @@ namespace HXSL
 			RPOMerger rpoMerger = RPOMerger(cfg);
 			jumpTable.Resize(cfg.size());
 			rpoMerger.Merge(allocator, ctxMetadata, metadata, instructions, jumpTable);
+
+			JumpPointPruner::Prune(instructions, jumpTable);
 		}
 
 		void ILCodeBlob::Print(std::ostream& output) const

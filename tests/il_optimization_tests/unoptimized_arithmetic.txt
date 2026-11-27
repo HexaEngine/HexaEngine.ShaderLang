@@ -9,7 +9,6 @@ namespace Test
 }
 #il
 {
-loc_0:
     %tmp0_0: int = add 3, 4
     ret %tmp0_0: int
 }
