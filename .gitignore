@@ -380,3 +380,4 @@ CMakeUserPresets.json
 # VS Code
 .vscode/*
 .history/
+/AGENTS.md
