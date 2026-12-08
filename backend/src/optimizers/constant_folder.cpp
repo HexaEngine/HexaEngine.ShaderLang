@@ -112,6 +112,9 @@ namespace HXSL
 			{
 				if (auto bin = dyn_cast<BinaryInstr>(&instr))
 				{
+					// Combining swizzles requires composing their component selections.
+					if (bin->IsOp(OpCode_VecSwizzle)) continue;
+
 					auto& binary = *bin;
 					bool varImm = binary.IsVarImm();
 					bool immVar = binary.IsImmVar();

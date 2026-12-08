@@ -87,7 +87,7 @@ namespace HXSL
 		bool IsInlineable(Expression* expr, Operand*& opOut);
 		void ReadVar(Expression* target, ILVarId varOut);
 		void WriteVar(Expression* target, Operand* varIn, ResultInstr* producer = nullptr);
-		ILVariable& MemberAccess(Expression* expr, bool& isAddress);
+		ILVariable& MemberAccess(Expression* expr, bool& isAddress, ILVarId readResult = INVALID_VARIABLE);
 		void EmitCall(FunctionOverload* function, ILVarId result, const Span<Operand*>& arguments);
 		void OperatorCall(OperatorOverload* op, Operand* left, Operand* right, ILVarId result);
 		void OperatorCall(BinaryExpression* binary, Operand* left, Operand* right, ILVarId result)

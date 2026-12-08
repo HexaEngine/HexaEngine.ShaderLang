@@ -4,17 +4,16 @@
 
 namespace HXSL
 {
-	static Instruction VecSwizzleExpr(ILContext* context, SwizzleDefinition* swizzle, Operand* inOp, const ILVarId& outOp)
+	static void VecSwizzleExpr(ILContainerAdapter& builder, SwizzleDefinition* swizzle, Operand* inOp, const ILVarId& outOp)
 	{
 		auto baseType = swizzle->GetBasePrim();
-		auto targetType = swizzle->GetTargetPrim();
-
 		if (baseType->GetClass() == PrimitiveClass_Scalar)
 		{
-			return UnaryInstr(context->allocator, OpCode_BroadcastVec, outOp, inOp);
+			builder.AddInstr<UnaryInstr>(OpCode_BroadcastVec, outOp, inOp);
+			return;
 		}
 
-		return BinaryInstr(context->allocator, OpCode_VecSwizzle, outOp, inOp, context->MakeConstant(Number(swizzle->GetMask())));
+		builder.AddInstr<BinaryInstr>(OpCode_VecSwizzle, outOp, inOp, Number(swizzle->GetMask()));
 	}
 
 	bool ILExpressionBuilder::IsInlineable(Expression* expr, Operand*& opOut)
@@ -41,8 +40,11 @@ namespace HXSL
 	void ILExpressionBuilder::ReadVar(Expression* target, ILVarId varOut)
 	{
 		bool isAddress;
-		auto& var = MemberAccess(target, isAddress);
-		AddLoadInstr(var, varOut);
+		auto& var = MemberAccess(target, isAddress, varOut);
+		if (var.id != varOut || var.IsReference())
+		{
+			AddLoadInstr(var, varOut);
+		}
 	}
 
 	void ILExpressionBuilder::WriteVar(Expression* target, Operand* varsIn, ResultInstr* producer)
@@ -66,7 +68,7 @@ namespace HXSL
 		AddStoreInstr(var, varsIn);
 	}
 
-	ILVariable& ILExpressionBuilder::MemberAccess(Expression* expr, bool& isAddress)
+	ILVariable& ILExpressionBuilder::MemberAccess(Expression* expr, bool& isAddress, ILVarId readResult)
 	{
 		isAddress = false;
 		if (auto m = dyn_cast<MemberReferenceExpression>(expr))
@@ -79,7 +81,6 @@ namespace HXSL
 
 		ILVariable* curVarId = &varId;
 
-		bool first = true;
 		auto next = member->GetNextExpression();
 		while (next)
 		{
@@ -92,15 +93,17 @@ namespace HXSL
 			ILVariable* nextVar;
 			if (auto swizzle = dyn_cast<SwizzleDefinition>(decl))
 			{
-				nextVar = &MakeTemp(next->GetInferredType());
-				if (first)
+				// The base register is already available. Only address operands need a load.
+				if (curVarId->IsReference())
 				{
-					container.back() = VecSwizzleExpr(context, swizzle, context->MakeVariable(varId), *nextVar);
+					auto value = MakeTemp(swizzle->GetBasePrim()).id;
+					AddInstrO<LoadInstr>(value, currentVar);
+					currentVar = context->MakeVariable(value);
 				}
-				else
-				{
-					AddInstr(VecSwizzleExpr(context, swizzle, currentVar, *nextVar));
-				}
+				nextVar = readResult != INVALID_VARIABLE && !next->GetNextExpression()
+					? &context->GetMetadata().GetVar(readResult)
+					: &MakeTemp(next->GetInferredType());
+				VecSwizzleExpr(*this, swizzle, currentVar, *nextVar);
 				isAddress = false;
 				goto end;
 			}
@@ -125,7 +128,6 @@ namespace HXSL
 		end:
 			curVarId = nextVar;
 			next = next->GetNextExpression();
-			first = false;
 		}
 
 		return *curVarId;

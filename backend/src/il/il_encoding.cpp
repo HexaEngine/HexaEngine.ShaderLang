@@ -429,7 +429,7 @@ namespace HXSL
 				}
 				return alloc.Alloc<JumpInstr>(alloc, opcode, label);
 			}
-			else if (IsBinary(opcode))
+			else if (IsBinary(opcode) || opcode == OpCode_VecSwizzle)
 			{
 				uint8_t combinedKind = ReadByte();
 				auto lhsKind = static_cast<OpKind>(combinedKind & OpKindMask);
@@ -439,7 +439,7 @@ namespace HXSL
 				auto dst = DecodeVarId();
 				return alloc.Alloc<BinaryInstr>(alloc, opcode, dst, lhs, rhs);
 			}
-			else if (IsUnary(opcode))
+			else if (IsUnary(opcode) || opcode == OpCode_BroadcastVec)
 			{
 				auto kind = static_cast<OpKind>(ReadByte());
 				auto op = DecodeOperand(kind);
