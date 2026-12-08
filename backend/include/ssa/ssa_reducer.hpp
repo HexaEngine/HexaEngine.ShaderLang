@@ -9,15 +9,14 @@ namespace HXSL
 	{
 		class SSAReducer : CFGVisitor<EmptyCFGContext>, ILMutatorBase
 		{
-			std::unordered_map<ILVarId, ILVarId> phiMap;
-			std::unordered_map<ILVarId, ILVarId> varMapping;
-			std::unordered_map<ILVarId, const Instruction*> lastUseIndex;
-			std::unordered_map<ILType, std::queue<ILVarId>> freeTemps;
-			std::unordered_set<ILVarId> seenVars;
+			dense_map<ILVarId, ILVarId> phiMap;
+			dense_set<ILVarId> phiTemps;
+			dense_map<ILVarId, ILVarId> varMapping;
+			dense_map<ILVarId, const Instruction*> lastUseIndex;
+			dense_map<ILType, std::queue<ILVarId>> freeTemps;
+			dense_set<ILVarId> seenVars;
 
-			ILVarId nextVarId = SSA_VARIABLE_TEMP_FLAG;
-
-			ILVarId GetFinalVarId(ILVarId varId, bool result)
+			ILVarId GetFinalVarId(ILVarId varId)
 			{
 				auto type = metadata.GetTempVar(varId).typeId;
 				auto it = freeTemps.find(type);
@@ -58,11 +57,18 @@ namespace HXSL
 			{
 				if (!IsTempVar(varId)) return;
 
+				auto base = varId.StripVersion();
+				if (phiTemps.contains(base))
+				{
+					varId = base;
+					return;
+				}
+
 				ILVarId tmpVarId = varId;
 
 				if (isResult)
 				{
-					varId = GetFinalVarId(tmpVarId, isResult);
+					varId = GetFinalVarId(tmpVarId);
 				}
 				else
 				{
@@ -75,7 +81,6 @@ namespace HXSL
 
 				if (lastUseIndex[tmpVarId] != instr) return;
 
-				auto id = tmpVarId & SSA_VARIABLE_MASK;
 
 				auto type = metadata.GetTempVar(tmpVarId).typeId;
 
@@ -84,16 +89,19 @@ namespace HXSL
 
 			void MarkAsFree(ILType type, ILVarId varId)
 			{
+				varId = varId.StripVersion();
+				if (phiTemps.contains(varId)) return;
+
 				auto it = freeTemps.find(type);
 				if (it == freeTemps.end())
 				{
 					std::queue<ILVarId> que;
-					que.push(varId & SSA_VERSION_STRIP_MASK);
+					que.push(varId);
 					freeTemps.insert({ type, que });
 				}
 				else
 				{
-					it->second.push(varId & SSA_VERSION_STRIP_MASK);
+					it->second.push(varId);
 				}
 			}
 
@@ -102,7 +110,6 @@ namespace HXSL
 				auto var = dyn_cast<Variable>(op);
 				if (!var) return;
 
-				ILVarId varId = var->varId;
 
 				RemapVar(var->varId, instr, isResult);
 			}

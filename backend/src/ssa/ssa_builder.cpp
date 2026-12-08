@@ -62,7 +62,7 @@ namespace HXSL
 		void SSABuilder::InsertPhiMeta(BasicBlock& node, ILVarId varId)
 		{
 			auto& globalMetadata = metadata;
-			auto& var = globalMetadata.variables[varId.id()];
+			auto& var = globalMetadata.GetVar(varId);
 			auto incomingCount = node.NumPredecessors();
 			auto instr = node.InsertInstr(node.begin(), PhiInstr(context->allocator, var, incomingCount));
 			globalMetadata.AddPhiNode(instr);
@@ -80,7 +80,7 @@ namespace HXSL
 					auto res = dyn_cast<ResultInstr>(&instr);
 					if (!res) continue;
 					auto& var = res->GetResult();
-					if (var.temp())
+					if (var.invalid())
 					{
 						continue;
 					}

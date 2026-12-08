@@ -100,3 +100,23 @@ namespace Test
 -10 0 0
 10 0 7
 110 0 100
+#case
+#in
+namespace Test
+{
+    int clamp(int x)
+    {
+        if (x < 0) { return 0; }
+        if (x > 100) { return 100; }
+        return x;
+    }
+
+    int main(int x, int y)
+    {
+        return clamp(x + y - 3) + 1;
+    }
+}
+#run
+-10 0 1
+10 0 8
+110 0 101

@@ -303,6 +303,19 @@ namespace HEXA_UTILS_NAMESPACE
             return insert_result(iterator(entry, buckets_end()), success);
         }
 
+        template <typename K, typename V>
+        bool insert_or_assign_key(K&& key, V&& value)
+        {
+            auto it = find(key);
+            if (it != end())
+            {
+                it->second = std::forward<V>(value);
+                return false;
+            }
+
+            return insert(std::pair<TKey, TValue>(std::forward<K>(key), std::forward<V>(value))).second;
+        }
+
       public:
         dense_map()
         {
@@ -547,6 +560,18 @@ namespace HEXA_UTILS_NAMESPACE
             ++size_m;
 
             return make_result(entry, true);
+        }
+
+        template <typename V>
+        bool insert_or_assign(const TKey& key, V&& value)
+        {
+            return insert_or_assign_key(key, std::forward<V>(value));
+        }
+
+        template <typename V>
+        bool insert_or_assign(TKey&& key, V&& value)
+        {
+            return insert_or_assign_key(std::move(key), std::forward<V>(value));
         }
 
         template <typename P>

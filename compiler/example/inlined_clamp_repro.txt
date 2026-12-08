@@ -1,0 +1,15 @@
+// main(-10, 0) should return 0. With IL optimization enabled, it returns -13.
+namespace InlinedClampRepro
+{
+	int clamp(int x)
+	{
+		if (x < 0) { return 0; }
+		if (x > 100) { return 100; }
+		return x;
+	}
+
+	int main(int x, int y)
+	{
+		return clamp(x + y - 3);
+	}
+}

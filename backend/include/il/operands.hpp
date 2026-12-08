@@ -109,6 +109,8 @@ namespace HXSL
 			constexpr void id(uint32_t v) { *this = WithId(v); }
 			constexpr void version(uint32_t v) { *this = WithVersion(v); }
 			constexpr void temp(bool v) { *this = WithTemp(v); }
+			constexpr bool valid() const;
+			constexpr bool invalid() const { return !valid(); }
 
 			constexpr ILVarId StripId() const
 			{
@@ -159,6 +161,8 @@ namespace HXSL
 		};
 
 		constexpr ILVarId INVALID_VARIABLE = -1;
+
+		inline constexpr bool ILVarId::valid() const { return raw != INVALID_VARIABLE.raw; }
 
 		class Operand : public Value
 		{

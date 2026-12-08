@@ -103,7 +103,11 @@ namespace HXSL
 			for (auto phi : metadata.GetPhiNodes())
 			{
 				auto result = phi->GetResult();
-				if (IsSourceVariablePhi(*phi) && !mixedSources[result.id()])
+				if (result.temp())
+				{
+					phiTemps.insert(result.StripVersion());
+				}
+				else if (IsSourceVariablePhi(*phi) && !mixedSources[result.id()])
 				{
 					result = result.StripVersion();
 					phiMap.insert({ phi->GetResult(), result });
