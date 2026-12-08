@@ -40,3 +40,63 @@ namespace Test
 #run
 5.5 5
 -2.5 -2
+#case
+#in
+namespace Test
+{
+    int clamp(int x, int lower, int upper)
+    {
+        if (x < lower) { return lower; }
+        if (x > upper) { return upper; }
+        return x;
+    }
+
+    int main(int x, int lower, int upper)
+    {
+        return clamp(x, lower, upper);
+    }
+}
+#run
+-10 -8 -2 -8
+-8 -8 -2 -8
+-5 -8 -2 -5
+-2 -8 -2 -2
+3 -8 -2 -2
+#case
+#in
+namespace Test
+{
+    int main(int x)
+    {
+        if (x < 0) { return 0; }
+        if (x > 100) { return 100; }
+        return x;
+    }
+}
+#run
+-10 0
+-1 0
+0 0
+50 50
+100 100
+101 100
+#case
+#in
+namespace Test
+{
+    int clamp(int x)
+    {
+        if (x < 0) { return 0; }
+        if (x > 100) { return 100; }
+        return x;
+    }
+
+    int main(int x, int y)
+    {
+        return clamp(x + y - 3);
+    }
+}
+#run
+-10 0 0
+10 0 7
+110 0 100
