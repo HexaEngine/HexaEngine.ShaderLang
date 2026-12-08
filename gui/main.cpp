@@ -525,9 +525,6 @@ namespace
 			ImGui::Begin("HXSL Compiler", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 				ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
 
-			ImGui::TextUnformatted("HXSL Compiler Workbench");
-			ImGui::Separator();
-
 			const float inputWidth = ImGui::GetContentRegionAvail().x * 0.34f;
 			ImGui::BeginChild("Inputs", ImVec2(inputWidth, 0), ImGuiChildFlags_Borders);
 			ImGui::BeginDisabled(pending.valid() || running.valid());
@@ -703,7 +700,8 @@ int RunWorkbench()
 #ifdef __APPLE__
 	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
-	auto* window = glfwCreateWindow(1200, 760, "HXSL Compiler Workbench", nullptr, nullptr);
+	float main_scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
+	auto* window = glfwCreateWindow(1200 * main_scale, 760 * main_scale, "HXSL Compiler Workbench", nullptr, nullptr);
 	if (!window)
 	{
 		glfwTerminate();
@@ -711,19 +709,29 @@ int RunWorkbench()
 	}
 	glfwMakeContextCurrent(window);
 	glfwSwapInterval(1);
-	glfwSetWindowSizeLimits(window, 820, 520, GLFW_DONT_CARE, GLFW_DONT_CARE);
+
 
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
-	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-	ImGui::GetIO().IniFilename = nullptr;
+	auto& io = ImGui::GetIO();
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad | ImGuiConfigFlags_DockingEnable;
+	io.IniFilename = nullptr;
 	ImGui::StyleColorsDark();
+
 	auto& style = ImGui::GetStyle();
 	style.WindowPadding = ImVec2(14, 12);
 	style.FramePadding = ImVec2(8, 5);
 	style.ItemSpacing = ImVec2(8, 8);
 	style.FrameRounding = 4;
 	style.ChildRounding = 5;
+
+	// Setup scaling
+	style.ScaleAllSizes(main_scale);        // Bake a fixed style scale. (until we have a solution for dynamic style scaling, changing this requires resetting Style + calling this again)
+	style.FontScaleDpi = main_scale;        // Set initial font scale. (in docking branch: using io.ConfigDpiScaleFonts=true automatically overrides this for every window depending on the current monitor)
+#if GLFW_VERSION_MAJOR >= 3 && GLFW_VERSION_MINOR >= 3
+	io.ConfigDpiScaleFonts = true;          // [Experimental] Automatically overwrite style.FontScaleDpi in Begin() when Monitor DPI changes. This will scale fonts but _NOT_ scale sizes/padding for now.
+	io.ConfigDpiScaleViewports = true;      // [Experimental] Scale Dear ImGui and Platform Windows when Monitor DPI changes.
+#endif
 
 	const bool platformReady = ImGui_ImplGlfw_InitForOpenGL(window, true);
 	const bool rendererReady = platformReady && ImGui_ImplOpenGL3_Init("#version 150");

@@ -10,6 +10,11 @@ namespace HXSL
 		class FunctionInliner
 		{
 			const OptionCollection& options;
+			struct VariableCounts
+			{
+				dense_map<ILVarId, uint32_t> values;
+				bool initialized = false;
+			};
 
 			struct InlineContext
 			{
@@ -23,11 +28,14 @@ namespace HXSL
 				std::vector<PhiInstr*> clonedPhis;
 				ILVarId returnVarId;
 				std::vector<ILVarId> returnVars;
+				VariableCounts& callerVersions;
+				VariableCounts& calleeUses;
 				BasicBlock* exitNode;
 				bool multiBlockMode;
 
-				InlineContext(FunctionLayout* caller, FunctionLayout* callee, CallInstr* callSite, BasicBlock* exitNode, bool multiBlockMode) 
-					: caller(caller), callee(callee), callSite(callSite), returnVarId(callSite->GetResult()), exitNode(exitNode), multiBlockMode(multiBlockMode)
+				InlineContext(FunctionLayout* caller, FunctionLayout* callee, CallInstr* callSite, VariableCounts& callerVersions, VariableCounts& calleeUses)
+					: caller(caller), callee(callee), callSite(callSite), returnVarId(callSite->GetResult()),
+					callerVersions(callerVersions), calleeUses(calleeUses), exitNode(nullptr), multiBlockMode(false)
 				{
 				}
 
@@ -39,13 +47,20 @@ namespace HXSL
 
 				ILVarId AddReturnVar()
 				{
-					auto callSiteRetId = returnVarId.IncrementVersion();
+					auto callSiteRetId = returnVarId;
+					if (multiBlockMode)
+					{
+						auto& version = callerVersions.values[returnVarId.StripVersion()];
+						callSiteRetId = returnVarId.WithVersion(++version);
+					}
 					returnVars.push_back(callSiteRetId);
 					return callSiteRetId;
 				}
 			};
 
 			float ComputeInlineCost(FunctionLayout* funcLayout);
+			void InlineAtSite(FunctionLayout* caller, FunctionLayout* callee, CallInstr* site, VariableCounts& callerVersions, VariableCounts& calleeUses);
+			void InlineAtAllSites(FunctionLayout* caller, FunctionLayout* callee, const Span<CallInstr*>& sites, VariableCounts& callerVersions);
 
 		public:
 			FunctionInliner(const OptionCollection& options) : options(options)
@@ -55,10 +70,8 @@ namespace HXSL
 			void InlineAtSite(FunctionLayout* caller, FunctionLayout* callee, CallInstr* site);
 			void InlineAtAllSites(FunctionLayout* caller, FunctionLayout* callee, const Span<CallInstr*>& sites)
 			{
-				for (auto& site : sites)
-				{
-					InlineAtSite(caller, callee, site);
-				}
+				VariableCounts callerVersions;
+				InlineAtAllSites(caller, callee, sites, callerVersions);
 			}
 
 			dense_set<FunctionLayout*> Inline(const Span<FunctionLayout*> functions);

@@ -1,56 +1,57 @@
-namespace Core
+// Simulate battery charge from the given initial charge and step count.
+// main(24, 6) returns 36.
+namespace EnergySimulation
 {
-	using Math;
-
-	enum TestEnum
+	int clampCharge(int charge)
 	{
-		First,
-		Second = 1 << 3,
-		Third = Second | 1 << 4,
-	}
-
-	struct TestStruct
-	{
-		int a;
-		float b;
-		TestEnum c;
-	}
-
-	float test(float x)
-	{
-		int a = 5;
-		for (int i = 0; i < 3; i++)
+		if (charge < 0)
 		{
-			a += i;
+			return 0;
 		}
-		return pow3(a) * x + x * pow3(a);
-	}
-}
-
-namespace Math
-{
-	float pow2(float x)
-	{
-		return x * x;
+		if (charge > 100)
+		{
+			return 100;
+		}
+		return charge;
 	}
 
-	float pow3(float x)
+	int solarInput(int step)
 	{
-		return pow2(x) * x;
+		int phase = step % 6;
+		if (phase < 3)
+		{
+			return 6 + phase * 4;
+		}
+		return 4;
 	}
-}
 
-
-namespace Test
-{
-	using Core;
-
-	float main(float pos : SV_POSITION) : SV_TARGET
+	int powerDemand(int charge)
 	{
-        if (1 > 2)
-        {
-            return 11;
-        }
-		return test(pos);
+		if (charge < 20)
+		{
+			return 3;
+		}
+		if (charge > 75)
+		{
+			return 10;
+		}
+		return 5;
+	}
+
+	int advanceCharge(int charge, int step)
+	{
+		int supplied = solarInput(step);
+		int consumed = powerDemand(charge);
+		return clampCharge(charge + supplied - consumed);
+	}
+
+	int main(int initialCharge, int steps)
+	{
+		int charge = clampCharge(initialCharge);
+		for (int step = 0; step < steps; step++)
+		{
+			charge = advanceCharge(charge, step);
+		}
+		return charge;
 	}
 }

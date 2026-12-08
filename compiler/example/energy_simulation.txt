@@ -1,5 +1,5 @@
 // Simulate battery charge from the given initial charge and step count.
-// main(24, 6) returns 36 with optimization disabled.
+// main(24, 6) returns 36.
 namespace EnergySimulation
 {
 	int clampCharge(int charge)

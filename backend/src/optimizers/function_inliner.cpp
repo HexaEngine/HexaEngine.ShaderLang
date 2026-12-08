@@ -21,6 +21,21 @@ namespace HXSL
 			auto& callerCFG = caller->GetCFG();
 			auto& calleeCFG = callee->GetCFG();
 			auto& calleeBlocks = calleeCFG.GetNodes();
+			if (!calleeUses.initialized && isa<ReturnInstr>(callSite->GetNext()))
+			{
+				calleeUses.initialized = true;
+				auto& uses = calleeUses.values;
+				for (const auto& block : calleeBlocks)
+				{
+					for (const auto& instr : *block)
+					{
+						for (auto operand : instr.GetOperands())
+						{
+							if (auto var = dyn_cast<Variable>(operand)) ++uses[var->varId];
+						}
+					}
+				}
+			}
 
 			for (size_t i = 1; i < calleeBlocks.size(); ++i)
 			{
@@ -75,6 +90,11 @@ namespace HXSL
 			}
 
 			newVarId = newVarId.WithVersion(varId.version());
+			if (callerVersions.initialized)
+			{
+				auto& version = callerVersions.values[newVarId.StripVersion()];
+				version = std::max(version, newVarId.version());
+			}
 			varIdMap[varId] = newVarId;
 			return newVarId;
 		}
@@ -100,7 +120,6 @@ namespace HXSL
 			else if (auto retInstr = dyn_cast<ReturnInstr>(&instr))
 			{
 				auto src = retInstr->GetReturnValue();
-				Instruction* moveInstr = nullptr;
 				
 				if (auto var = dyn_cast<Variable>(src))
 				{
@@ -108,19 +127,31 @@ namespace HXSL
 					HXSL_ASSERT(itt != varIdMap.end(), "Variable has no mapping, this should never happen while inlining.");
 					auto varId = itt->second;
 
-					if (multiBlockMode) // Copy propagation optimization for multi-block, because we insert a phi at the end. 
+					if (multiBlockMode && varId.StripVersion() == returnVarId.StripVersion())
 					{
 						returnVars.push_back(varId);
 					}
 					else
 					{
 						auto callSiteRetId = AddReturnVar();
-						moveInstr = block->InsertInstrO<MoveInstr>(insertTarget, callSiteRetId, varId);
+						auto* previous = dyn_cast<ResultInstr>(instr.GetPrev());
+						if (multiBlockMode && isa<ReturnInstr>(callSite->GetNext())
+							&& previous && previous->GetResult() == var->varId
+							&& !isa<LoadParamInstr>(previous) && !isa<PhiInstr>(previous)
+							&& calleeUses.values.at(var->varId) == 1)
+						{
+							// A result used only by this return can be written directly to the return version.
+							cast<ResultInstr>(&block->GetInstructions().back())->SetResult(callSiteRetId);
+						}
+						else
+						{
+							block->InsertInstrO<MoveInstr>(insertTarget, callSiteRetId, varId);
+						}
 					}
 				}
 				else if (auto constant = dyn_cast<Constant>(src))
 				{
-					moveInstr = block->InsertInstrO<MoveInstr>(insertTarget, AddReturnVar(), constant->imm());
+					block->InsertInstrO<MoveInstr>(insertTarget, AddReturnVar(), constant->imm());
 				}
 				else
 				{
@@ -182,7 +213,20 @@ namespace HXSL
 
 		void FunctionInliner::InlineAtSite(FunctionLayout* callerLayout, FunctionLayout* calleeLayout, CallInstr* site)
 		{
-			InlineContext ctx = { callerLayout, calleeLayout, site, nullptr, false };
+			VariableCounts callerVersions;
+			VariableCounts calleeUses;
+			InlineAtSite(callerLayout, calleeLayout, site, callerVersions, calleeUses);
+		}
+
+		void FunctionInliner::InlineAtAllSites(FunctionLayout* caller, FunctionLayout* callee, const Span<CallInstr*>& sites, VariableCounts& callerVersions)
+		{
+			VariableCounts calleeUses;
+			for (auto* site : sites) InlineAtSite(caller, callee, site, callerVersions, calleeUses);
+		}
+
+		void FunctionInliner::InlineAtSite(FunctionLayout* callerLayout, FunctionLayout* calleeLayout, CallInstr* site, VariableCounts& callerVersions, VariableCounts& calleeUses)
+		{
+			InlineContext ctx = { callerLayout, calleeLayout, site, callerVersions, calleeUses };
 
 			auto* caller = callerLayout->GetContext();
 			auto* callee = calleeLayout->GetContext();
@@ -202,11 +246,26 @@ namespace HXSL
 			ctx.blockMap.insert({ ILLabel(calleeBlocks[0]->GetId()), ILLabel(block->GetId()) });
 			if (calleeBlocks.size() > 1) // split block.
 			{
+				if (!callerVersions.initialized)
+				{
+					callerVersions.initialized = true;
+					auto& versions = callerVersions.values;
+					for (const auto& callerBlock : callerCFG.GetNodes())
+					{
+						for (const auto& instr : *callerBlock)
+						{
+							auto result = dyn_cast<ResultInstr>(&instr);
+							if (!result) continue;
+							auto id = result->GetResult();
+							auto& version = versions[id.StripVersion()];
+							version = std::max(version, id.version());
+						}
+					}
+				}
 				auto newNodeId = callerCFG.SplitNode(block->GetId(), insertTarget);
 				callerCFG.Unlink(block->GetId(), newNodeId);
 				ctx.exitNode = callerCFG.GetNode(newNodeId).get();
 				ctx.multiBlockMode = true;
-				ctx.returnVarId.IncrementVersion();
 				domTreeAltered = true;
 			}
 
@@ -392,6 +451,7 @@ namespace HXSL
 					if (caller->empty() || (caller->IsExtern() && !inlineExtern)) continue;
 
 					auto calls = metadata.functions;
+					VariableCounts callerVersions;
 					for (auto* call : calls)
 					{
 						if (!call->HasCallSites()) continue;
@@ -414,7 +474,7 @@ namespace HXSL
 						auto& callSites = call->GetCallSites();
 						std::vector<CallInstr*> sites(callSites.begin(), callSites.end());
 						call->ClearCallSites();
-						InlineAtAllSites(callerLayout, calleeLayout, sites);
+						InlineAtAllSites(callerLayout, calleeLayout, sites, callerVersions);
 						if (!call->HasCallSites())
 						{
 							metadata.RemoveFunc(call);
