@@ -183,7 +183,7 @@ namespace HXSL
 
 			case NumberType_UInt32:
 				if (targetType == NumberType_UInt64) result.u64 = n.u32;
-				else if (targetType == NumberType_Int64) result.i64 = n.i32;
+				else if (targetType == NumberType_Int64) result.i64 = n.u32;
 				else if (targetType == NumberType_Float) result.float_ = static_cast<float>(n.u32);
 				else if (targetType == NumberType_Double) result.double_ = static_cast<double>(n.u32);
 				break;
